@@ -18,50 +18,110 @@ local SelectedTarget = nil
 
 --// VALID TOOLS
 local VALID_TOOLS = {
- ["RPG"] = true
+	["RPG"] = true
 }
 
 --------------------------------------------------
 -- SAFE EQUIP
 --------------------------------------------------
 local function safeEquip(tool)
- local char = player.Character
- if not char or not tool then return end
+	local char = player.Character
+	if not char or not tool then return end
 
- local hum = char:FindFirstChildOfClass("Humanoid")
- if hum then
-  hum:UnequipTools()
- end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum:UnequipTools()
+	end
 
- task.wait()
- tool.Parent = char
+	task.wait()
+	tool.Parent = char
 end
 
 --------------------------------------------------
 -- GET ALL RPG
 --------------------------------------------------
 local function getAllRPG()
- local tools = {}
- local char = player.Character
- local backpack = player:FindFirstChild("Backpack")
+	local tools = {}
+	local char = player.Character
+	local backpack = player:FindFirstChild("Backpack")
 
- if char then
-  for _,v in pairs(char:GetChildren()) do
-   if v:IsA("Tool") and VALID_TOOLS[v.Name] then
-    table.insert(tools,v)
-   end
-  end
- end
+	if char then
+		for _,v in pairs(char:GetChildren()) do
+			if v:IsA("Tool") and VALID_TOOLS[v.Name] then
+				table.insert(tools,v)
+			end
+		end
+	end
 
- if backpack then
-  for _,v in pairs(backpack:GetChildren()) do
-   if v:IsA("Tool") and VALID_TOOLS[v.Name] then
-    table.insert(tools,v)
-   end
-  end
- end
+	if backpack then
+		for _,v in pairs(backpack:GetChildren()) do
+			if v:IsA("Tool") and VALID_TOOLS[v.Name] then
+				table.insert(tools,v)
+			end
+		end
+	end
 
- return tools
+	return tools
+end
+
+--------------------------------------------------
+-- AIM LOGIC
+--------------------------------------------------
+local function getTorso(targetChar)
+	return targetChar:FindFirstChild("UpperTorso")
+		or targetChar:FindFirstChild("Torso")
+		or targetChar:FindFirstChild("HumanoidRootPart")
+end
+
+local function isRagdolled(targetChar, hum)
+	local hrp = targetChar:FindFirstChild("HumanoidRootPart")
+	if not hum or not hrp then return false end
+
+	-- Check Humanoid state
+	local state = hum:GetState()
+	if state == Enum.HumanoidStateType.Ragdoll
+		or state == Enum.HumanoidStateType.FallingDown
+		or state == Enum.HumanoidStateType.Dead
+		or hum.PlatformStand then
+		return true
+	end
+
+	-- Custom ragdoll: HRP bị nghiêng nhiều (không đứng thẳng)
+	if hrp.CFrame.UpVector.Y < 0.5 then
+		return true
+	end
+
+	return false
+end
+
+local function getAimPosition(targetChar)
+	local hrp = targetChar:FindFirstChild("HumanoidRootPart")
+	local hum = targetChar:FindFirstChildOfClass("Humanoid")
+	if not hrp then return nil end
+
+	-- 1) RAGDOLL → bắn vô torso
+	if isRagdolled(targetChar, hum) then
+		local torso = getTorso(targetChar)
+		if torso then
+			return torso.Position
+		end
+		return hrp.Position
+	end
+
+	-- 2) Check di chuyển bằng 2 mẫu vị trí (0.08s)
+	local p1 = hrp.Position
+	task.wait(0.08)
+	if not hrp.Parent then return p1 end
+	local p2 = hrp.Position
+	local movedDist = (p2 - p1).Magnitude
+
+	if movedDist > 0.5 then
+		-- ĐANG ĐI → bắn trước target 10 stud
+		return hrp.Position + hrp.CFrame.LookVector * 10
+	else
+		-- ĐỨNG IM → bắn vô chân
+		return hrp.Position - Vector3.new(0, 4, 0)
+	end
 end
 
 --------------------------------------------------
@@ -114,38 +174,38 @@ Scroll.ScrollBarThickness = 4
 local UIList = Instance.new("UIListLayout",Scroll)
 
 local function refreshList()
- for _,v in pairs(Scroll:GetChildren()) do
-  if v:IsA("TextButton") then
-   v:Destroy()
-  end
- end
+	for _,v in pairs(Scroll:GetChildren()) do
+		if v:IsA("TextButton") then
+			v:Destroy()
+		end
+	end
 
- for _,plr in pairs(Players:GetPlayers()) do
-  if plr ~= player then
-   local btn = Instance.new("TextButton")
-   btn.Size = UDim2.new(1,-10,0,30)
-   btn.Text = plr.DisplayName
-   btn.BackgroundColor3 = Color3.fromRGB(20,20,20)
-   btn.TextColor3 = Color3.new(1,1,1)
-   btn.Parent = Scroll
+	for _,plr in pairs(Players:GetPlayers()) do
+		if plr ~= player then
+			local btn = Instance.new("TextButton")
+			btn.Size = UDim2.new(1,-10,0,30)
+			btn.Text = plr.DisplayName
+			btn.BackgroundColor3 = Color3.fromRGB(20,20,20)
+			btn.TextColor3 = Color3.new(1,1,1)
+			btn.Parent = Scroll
 
-   btn.MouseButton1Click:Connect(function()
-    SelectedTarget = plr
-    TargetButton.Text = plr.DisplayName
-    ListFrame.Visible = false
-   end)
-  end
- end
+			btn.MouseButton1Click:Connect(function()
+				SelectedTarget = plr
+				TargetButton.Text = plr.DisplayName
+				ListFrame.Visible = false
+			end)
+		end
+	end
 
- task.wait()
- Scroll.CanvasSize = UDim2.new(0,0,0,UIList.AbsoluteContentSize.Y)
+	task.wait()
+	Scroll.CanvasSize = UDim2.new(0,0,0,UIList.AbsoluteContentSize.Y)
 end
 
 TargetButton.MouseButton1Click:Connect(function()
- ListFrame.Visible = not ListFrame.Visible
- if ListFrame.Visible then
-  refreshList()
- end
+	ListFrame.Visible = not ListFrame.Visible
+	if ListFrame.Visible then
+		refreshList()
+	end
 end)
 
 --------------------------------------------------
@@ -165,35 +225,35 @@ DragBar.Active = true
 Instance.new("UICorner",DragBar)
 
 DragBar.InputBegan:Connect(function(input)
- if input.UserInputType == Enum.UserInputType.MouseButton1
- or input.UserInputType == Enum.UserInputType.Touch then
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+	or input.UserInputType == Enum.UserInputType.Touch then
 
-  dragging = true
-  dragInput = input
-  dragStart = input.Position
-  startPos = Main.Position
+		dragging = true
+		dragInput = input
+		dragStart = input.Position
+		startPos = Main.Position
 
-  input.Changed:Connect(function()
-   if input.UserInputState == Enum.UserInputState.End then
-    dragging = false
-   end
-  end)
- end
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
 end)
 
 UIS.InputChanged:Connect(function(input)
- if input ~= dragInput or not dragging then return end
+	if input ~= dragInput or not dragging then return end
 
- local delta = input.Position - dragStart
+	local delta = input.Position - dragStart
 
- Main.Position = UDim2.new(
-  startPos.X.Scale,
-  startPos.X.Offset + delta.X,
-  startPos.Y.Scale,
-  startPos.Y.Offset + delta.Y
- )
+	Main.Position = UDim2.new(
+		startPos.X.Scale,
+		startPos.X.Offset + delta.X,
+		startPos.Y.Scale,
+		startPos.Y.Offset + delta.Y
+	)
 
- ListFrame.Position = Main.Position + UDim2.new(0,45,0,45)
+	ListFrame.Position = Main.Position + UDim2.new(0,45,0,45)
 end)
 
 --------------------------------------------------
@@ -201,79 +261,80 @@ end)
 --------------------------------------------------
 Toggle.MouseButton1Click:Connect(function()
 
- Toggle.Text = "..."
+	Toggle.Text = "..."
 
- local char = player.Character
- if not char or not SelectedTarget then
-  Toggle.Text = "ON"
-  return
- end
+	local char = player.Character
+	if not char or not SelectedTarget then
+		Toggle.Text = "ON"
+		return
+	end
 
- local oldTool = char:FindFirstChildOfClass("Tool")
+	local oldTool = char:FindFirstChildOfClass("Tool")
 
- local targetChar = SelectedTarget.Character
- if targetChar then
-  local hrp = targetChar:FindFirstChild("HumanoidRootPart")
+	local targetChar = SelectedTarget.Character
+	if targetChar and rpgRemote then
+		local hrp = targetChar:FindFirstChild("HumanoidRootPart")
 
-  if hrp and rpgRemote then
+		if hrp then
+			local tools = getAllRPG()
 
-   -- AIM XUỐNG BÀN CHÂN
-   local targetPos = hrp.Position - Vector3.new(0,4,0)
+			for _,tool in ipairs(tools) do
+				tool.Parent = char
+			end
 
-   local tools = getAllRPG()
+			-- ĐỢI CẦM RPG HẲN RA
+			task.wait(0.2)
 
-   for _,tool in ipairs(tools) do
-    tool.Parent = char
-   end
+			-- TÍNH ĐIỂM AIM THEO TRẠNG THÁI TARGET
+			local targetPos = getAimPosition(targetChar)
 
-   -- ĐỢI CẦM RPG HẲN RA
-   task.wait(0.2)
+			if targetPos then
+				for i = 1,#tools do
+					pcall(function()
+						rpgRemote:FireServer(targetPos)
+					end)
+				end
 
-   for i = 1,#tools do
-    pcall(function()
-     rpgRemote:FireServer(targetPos)
-    end)
-   end
+				pcall(function()
+					rpgReloadRemote:FireServer()
+				end)
+			end
+		end
+	end
 
-   pcall(function()
-    rpgReloadRemote:FireServer()
-   end)
-  end
- end
+	if oldTool then
+		safeEquip(oldTool)
+		RunService.Heartbeat:Wait()
+	end
 
- if oldTool then
-  safeEquip(oldTool)
-  RunService.Heartbeat:Wait()
- end
+	pcall(function()
+		local board
 
- pcall(function()
-  local board
+		for _,tool in pairs(player.Character:GetChildren()) do
+			if tool:IsA("Tool") and string.find(string.lower(tool.Name),"board") then
+				board = tool
+				break
+			end
+		end
 
-  for _,tool in pairs(player.Character:GetChildren()) do
-   if tool:IsA("Tool") and string.find(string.lower(tool.Name),"board") then
-    board = tool
-    break
-   end
-  end
+		if not board then
+			local backpack = player:FindFirstChild("Backpack")
 
-  if not board then
-   local backpack = player:FindFirstChild("Backpack")
+			if backpack then
+				for _,tool in pairs(backpack:GetChildren()) do
+					if tool:IsA("Tool") and string.find(string.lower(tool.Name),"board") then
+						board = tool
+						break
+					end
+				end
+			end
+		end
 
-   if backpack then
-    for _,tool in pairs(backpack:GetChildren()) do
-     if tool:IsA("Tool") and string.find(string.lower(tool.Name),"board") then
-      board = tool
-      break
-     end
-    end
-   end
-  end
+		if board then
+			Net:FindFirstChild("RE/GetBoard"):FireServer(true, board)
+		end
+	end)
 
-  if board then
-   Net:FindFirstChild("RE/GetBoard"):FireServer(true, board)
-  end
- end)
-
- task.wait(0.15)
- Toggle.Text = "ON"
+	task.wait(0.15)
+	Toggle.Text = "ON"
 end)
