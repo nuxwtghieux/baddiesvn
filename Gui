@@ -276,212 +276,796 @@ local function CreatePage(key)
 end
 
 local HomePage = CreatePage("Home")
+local t0 = Themes[currentTheme]
+
+local ProfileRow = Instance.new("Frame")
+ProfileRow.Size = UDim2.new(1, 0, 0, 54)
+ProfileRow.BackgroundColor3 = t0.elementBackground
+ProfileRow.BackgroundTransparency = 0.35
+ProfileRow.BorderSizePixel = 0
+ProfileRow.ZIndex = 5
+ProfileRow.Parent = HomePage
+addCorner(ProfileRow, 8)
+local ProfileStroke = addStroke(ProfileRow, t0.elementStroke, 1, 0.4)
+local AvatarFrame = Instance.new("Frame")
+AvatarFrame.Size = UDim2.new(0, 42, 0, 42)
+AvatarFrame.Position = UDim2.new(0, 10, 0.5, 0)
+AvatarFrame.AnchorPoint = Vector2.new(0, 0.5)
+AvatarFrame.BackgroundColor3 = t0.elementBackground
+AvatarFrame.BorderSizePixel = 0
+AvatarFrame.ZIndex = 6
+AvatarFrame.Parent = ProfileRow
+addCorner(AvatarFrame, 999)
+addStroke(AvatarFrame, t0.accent, 1.5, 0.1)
+local AvatarImage = Instance.new("ImageLabel")
+AvatarImage.Size = UDim2.new(1, -4, 1, -4)
+AvatarImage.Position = UDim2.new(0.5, 0, 0.5, 0)
+AvatarImage.AnchorPoint = Vector2.new(0.5, 0.5)
+AvatarImage.BackgroundTransparency = 1
+AvatarImage.Image = "rbxthumb://type=AvatarHeadShot&id=" .. Player.UserId .. "&w=150&h=150"
+AvatarImage.ZIndex = 7
+AvatarImage.Parent = AvatarFrame
+addCorner(AvatarImage, 999)
+local DisplayNameLabel = Instance.new("TextLabel")
+DisplayNameLabel.Size = UDim2.new(1, -70, 0, 18)
+DisplayNameLabel.Position = UDim2.new(0, 62, 0, 8)
+DisplayNameLabel.BackgroundTransparency = 1
+DisplayNameLabel.Text = Player.DisplayName
+DisplayNameLabel.TextColor3 = t0.accent
+DisplayNameLabel.Font = Enum.Font.GothamBold
+DisplayNameLabel.TextSize = 13
+DisplayNameLabel.TextXAlignment = Enum.TextXAlignment.Left
+DisplayNameLabel.ZIndex = 6
+DisplayNameLabel.Parent = ProfileRow
+local UsernameLabel = Instance.new("TextLabel")
+UsernameLabel.Size = UDim2.new(1, -70, 0, 14)
+UsernameLabel.Position = UDim2.new(0, 62, 0, 28)
+UsernameLabel.BackgroundTransparency = 1
+UsernameLabel.Text = "@" .. Player.Name
+UsernameLabel.TextColor3 = t0.subText
+UsernameLabel.Font = Enum.Font.Gotham
+UsernameLabel.TextSize = 11
+UsernameLabel.TextXAlignment = Enum.TextXAlignment.Left
+UsernameLabel.ZIndex = 6
+UsernameLabel.Parent = ProfileRow
+
+local StatusHeader = Instance.new("TextLabel")
+StatusHeader.Size = UDim2.new(1, 0, 0, 18)
+StatusHeader.BackgroundTransparency = 1
+StatusHeader.Text = "◆  Trạng thái hệ thống"
+StatusHeader.TextColor3 = t0.accent
+StatusHeader.Font = Enum.Font.GothamBold
+StatusHeader.TextSize = 11
+StatusHeader.TextXAlignment = Enum.TextXAlignment.Left
+StatusHeader.ZIndex = 5
+StatusHeader.Parent = HomePage
+
+local StatusRows = {}
+local function CreateStatusRow(labelText, valueText)
+    local row = Instance.new("Frame")
+    row.Size = UDim2.new(1, 0, 0, 22)
+    row.BackgroundColor3 = Themes[currentTheme].elementBackground
+    row.BackgroundTransparency = 0.4
+    row.BorderSizePixel = 0
+    row.ZIndex = 5
+    row.Parent = HomePage
+    addCorner(row, 6)
+    local s = addStroke(row, Themes[currentTheme].elementStroke, 1, 0.55)
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(0.5, -14, 1, 0)
+    lbl.Position = UDim2.new(0, 12, 0, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = labelText
+    lbl.TextColor3 = Themes[currentTheme].subText
+    lbl.Font = Enum.Font.Gotham
+    lbl.TextSize = 10
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.ZIndex = 6
+    lbl.Parent = row
+    local val = Instance.new("TextLabel")
+    val.Size = UDim2.new(0.5, -14, 1, 0)
+    val.Position = UDim2.new(0.5, 2, 0, 0)
+    val.BackgroundTransparency = 1
+    val.Text = valueText or "—"
+    val.TextColor3 = Themes[currentTheme].accent
+    val.Font = Enum.Font.GothamBold
+    val.TextSize = 10
+    val.TextXAlignment = Enum.TextXAlignment.Right
+    val.ZIndex = 6
+    val.Parent = row
+    table.insert(StatusRows, {row = row, stroke = s, label = lbl, value = val})
+    return row, val
+end
+
+CreateStatusRow("Phiên bản", Version)
+CreateStatusRow("Anti-cheat", "Đang hook")
+CreateStatusRow("Anti-teleport", "Bảo vệ")
+CreateStatusRow("Người chơi trực tuyến", tostring(#Players:GetPlayers()))
+
+local GameHeader = Instance.new("TextLabel")
+GameHeader.Size = UDim2.new(1, 0, 0, 18)
+GameHeader.BackgroundTransparency = 1
+GameHeader.Text = "◆  Thông tin game"
+GameHeader.TextColor3 = t0.accent
+GameHeader.Font = Enum.Font.GothamBold
+GameHeader.TextSize = 11
+GameHeader.TextXAlignment = Enum.TextXAlignment.Left
+GameHeader.ZIndex = 5
+GameHeader.Parent = HomePage
+local GameNameLabel = Instance.new("TextLabel")
+GameNameLabel.Size = UDim2.new(1, 0, 0, 20)
+GameNameLabel.BackgroundTransparency = 1
+GameNameLabel.Text = "🎮  Đang tải tên game..."
+GameNameLabel.TextColor3 = t0.text
+GameNameLabel.Font = Enum.Font.GothamBold
+GameNameLabel.TextSize = 11
+GameNameLabel.TextXAlignment = Enum.TextXAlignment.Left
+GameNameLabel.ZIndex = 5
+GameNameLabel.Parent = HomePage
+
+CreateStatusRow("Place ID", tostring(game.PlaceId))
+local _, TimeLabel = CreateStatusRow("Thời gian hiện tại", "")
+TimeLabel.Text = os.date("%H:%M:%S")
+
+local HotkeyHint = Instance.new("TextLabel")
+HotkeyHint.Size = UDim2.new(1, 0, 0, 14)
+HotkeyHint.BackgroundTransparency = 1
+HotkeyHint.Text = "⌨  RightShift = ẩn / hiện menu  •  Delete = tắt hẳn script"
+HotkeyHint.TextColor3 = t0.subText
+HotkeyHint.Font = Enum.Font.Gotham
+HotkeyHint.TextSize = 9
+HotkeyHint.TextXAlignment = Enum.TextXAlignment.Left
+HotkeyHint.ZIndex = 5
+HotkeyHint.Parent = HomePage
+
+local SliderList = {}
+
+local function CreateSlider(config)
+    local parent = config.parent
+    local nameText = config.name
+    local minVal = config.min
+    local maxVal = config.max
+    local defaultVal = config.default
+    local decimals = config.decimals or 0
+    local suffix = config.suffix or ""
+    local callback = config.callback or function() end
+    local container = Instance.new("Frame")
+    container.Size = UDim2.new(1, 0, 0, 42)
+    container.BackgroundColor3 = Themes[currentTheme].elementBackground
+    container.BackgroundTransparency = 0.4
+    container.BorderSizePixel = 0
+    container.ZIndex = 5
+    container.Parent = parent
+    addCorner(container, 6)
+    local containerStroke = addStroke(container, Themes[currentTheme].elementStroke, 1, 0.55)
+    local nameLbl = Instance.new("TextLabel")
+    nameLbl.Size = UDim2.new(0.6, 0, 0, 16)
+    nameLbl.Position = UDim2.new(0, 10, 0, 4)
+    nameLbl.BackgroundTransparency = 1
+    nameLbl.Text = nameText
+    nameLbl.TextColor3 = Themes[currentTheme].subText
+    nameLbl.Font = Enum.Font.Gotham
+    nameLbl.TextSize = 10
+    nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+    nameLbl.ZIndex = 6
+    nameLbl.Parent = container
+    local valLbl = Instance.new("TextLabel")
+    valLbl.Size = UDim2.new(0.4, 0, 0, 16)
+    valLbl.Position = UDim2.new(0.6, -10, 0, 4)
+    valLbl.BackgroundTransparency = 1
+    valLbl.TextColor3 = Themes[currentTheme].accent
+    valLbl.Font = Enum.Font.GothamBold
+    valLbl.TextSize = 10
+    valLbl.TextXAlignment = Enum.TextXAlignment.Right
+    valLbl.ZIndex = 6
+    valLbl.Parent = container
+    local track = Instance.new("Frame")
+    track.Size = UDim2.new(1, -20, 0, 4)
+    track.Position = UDim2.new(0, 10, 0, 28)
+    track.BackgroundColor3 = Themes[currentTheme].elementStroke
+    track.BorderSizePixel = 0
+    track.ZIndex = 6
+    track.Parent = container
+    addCorner(track, 2)
+    local fill = Instance.new("Frame")
+    fill.BackgroundColor3 = Themes[currentTheme].accent
+    fill.BorderSizePixel = 0
+    fill.ZIndex = 7
+    fill.Parent = track
+    addCorner(fill, 2)
+    local handle = Instance.new("Frame")
+    handle.Size = UDim2.new(0, 12, 0, 12)
+    handle.AnchorPoint = Vector2.new(0.5, 0.5)
+    handle.Position = UDim2.new(0, 0, 0.5, 0)
+    handle.BackgroundColor3 = Themes[currentTheme].accentLight
+    handle.BorderSizePixel = 0
+    handle.ZIndex = 8
+    handle.Parent = track
+    addCorner(handle, 999)
+    local handleStroke = addStroke(handle, Themes[currentTheme].accent, 1.5, 0)
+    local value = defaultVal
+    local function formatVal(v)
+        if decimals <= 0 then return tostring(math.floor(v + 0.5)) .. suffix end
+        return string.format("%." .. decimals .. "f", v) .. suffix
+    end
+    local function setValue(v)
+        v = math.clamp(v, minVal, maxVal)
+        value = v
+        local pct = (v - minVal) / (maxVal - minVal)
+        fill.Size = UDim2.new(pct, 0, 1, 0)
+        handle.Position = UDim2.new(pct, 0, 0.5, 0)
+        valLbl.Text = formatVal(v)
+        callback(v)
+    end
+    local dragging = false
+    local dragTouchId = nil
+    local function updateFromX(x)
+        local absX = track.AbsolutePosition.X
+        local width = track.AbsoluteSize.X
+        if width <= 0 then return end
+        local pct = math.clamp((x - absX) / width, 0, 1)
+        setValue(minVal + pct * (maxVal - minVal))
+    end
+    track.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            if input.UserInputType == Enum.UserInputType.Touch then dragTouchId = input end
+            updateFromX(input.Position.X)
+        end
+    end)
+    handle.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            if input.UserInputType == Enum.UserInputType.Touch then dragTouchId = input end
+            updateFromX(input.Position.X)
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if not dragging then return end
+        if dragTouchId == nil and input.UserInputType == Enum.UserInputType.MouseMovement then
+            updateFromX(input.Position.X)
+        elseif dragTouchId ~= nil and input == dragTouchId then
+            updateFromX(input.Position.X)
+        end
+    end)
+    UserInputService.InputEnded:Connect(function(input)
+        if not dragging then return end
+        if (dragTouchId == nil and input.UserInputType == Enum.UserInputType.MouseButton1) or (dragTouchId ~= nil and input == dragTouchId) then
+            dragging = false
+            dragTouchId = nil
+        end
+    end)
+    setValue(defaultVal)
+    local obj = {frame = container, stroke = containerStroke, label = nameLbl, valueLabel = valLbl, track = track, fill = fill, handle = handle, handleStroke = handleStroke, setValue = setValue, getValue = function() return value end}
+    table.insert(SliderList, obj)
+    return obj
+end
+
+-- ============ FIGHT PAGE ============
 local FightPage = CreatePage("Fight")
+local tFight = Themes[currentTheme]
+
+local FightHeader = Instance.new("TextLabel")
+FightHeader.Size = UDim2.new(1, 0, 0, 20)
+FightHeader.BackgroundTransparency = 1
+FightHeader.Text = "⚔  FIGHT"
+FightHeader.TextColor3 = tFight.accent
+FightHeader.Font = Enum.Font.GothamBold
+FightHeader.TextSize = 12
+FightHeader.TextXAlignment = Enum.TextXAlignment.Left
+FightHeader.ZIndex = 5
+FightHeader.Parent = FightPage
+
+local AntiStompRow = Instance.new("Frame")
+AntiStompRow.Size = UDim2.new(1, 0, 0, 30)
+AntiStompRow.BackgroundColor3 = tFight.elementBackground
+AntiStompRow.BackgroundTransparency = 0.3
+AntiStompRow.BorderSizePixel = 0
+AntiStompRow.ZIndex = 5
+AntiStompRow.Parent = FightPage
+addCorner(AntiStompRow, 6)
+addStroke(AntiStompRow, tFight.elementStroke, 1, 0.4)
+
+local AntiStompLbl = Instance.new("TextLabel")
+AntiStompLbl.Size = UDim2.new(1, -60, 1, 0)
+AntiStompLbl.Position = UDim2.new(0, 10, 0, 0)
+AntiStompLbl.BackgroundTransparency = 1
+AntiStompLbl.Text = "🛡  Anti Stomp"
+AntiStompLbl.TextColor3 = tFight.text
+AntiStompLbl.Font = Enum.Font.GothamBold
+AntiStompLbl.TextSize = 10
+AntiStompLbl.TextXAlignment = Enum.TextXAlignment.Left
+AntiStompLbl.ZIndex = 6
+AntiStompLbl.Parent = AntiStompRow
+
+local AntiStompStatus = Instance.new("TextLabel")
+AntiStompStatus.Size = UDim2.new(0, 40, 1, 0)
+AntiStompStatus.Position = UDim2.new(1, -50, 0, 0)
+AntiStompStatus.BackgroundTransparency = 1
+AntiStompStatus.Text = "OFF"
+AntiStompStatus.TextColor3 = tFight.subText
+AntiStompStatus.Font = Enum.Font.GothamBold
+AntiStompStatus.TextSize = 9
+AntiStompStatus.TextXAlignment = Enum.TextXAlignment.Right
+AntiStompStatus.ZIndex = 6
+AntiStompStatus.Parent = AntiStompRow
+
+local AntiStompBtn = Instance.new("TextButton")
+AntiStompBtn.Size = UDim2.new(1, 0, 1, 0)
+AntiStompBtn.BackgroundTransparency = 1
+AntiStompBtn.Text = ""
+AntiStompBtn.ZIndex = 7
+AntiStompBtn.Parent = AntiStompRow
+
+local antiStompOn = false
+AntiStompBtn.MouseButton1Click:Connect(function()
+    antiStompOn = not antiStompOn
+    AntiStompStatus.Text = antiStompOn and "ON" or "OFF"
+    AntiStompStatus.TextColor3 = antiStompOn and tFight.accent or tFight.subText
+    if Logic.toggleAntiStomp then Logic.toggleAntiStomp(antiStompOn) end
+end)
+
+local FightHint = Instance.new("TextLabel")
+FightHint.Size = UDim2.new(1, 0, 0, 40)
+FightHint.BackgroundTransparency = 1
+FightHint.Text = "💡 Anti Stomp: tạo part 999x8x999 trên đầu khi máu < 30% để chặn đối thủ stomp."
+FightHint.TextColor3 = tFight.subText
+FightHint.Font = Enum.Font.Gotham
+FightHint.TextSize = 9
+FightHint.TextWrapped = true
+FightHint.TextXAlignment = Enum.TextXAlignment.Left
+FightHint.TextYAlignment = Enum.TextYAlignment.Top
+FightHint.ZIndex = 5
+FightHint.Parent = FightPage
+
+-- ============ AIM PAGE ============
 local AimPage = CreatePage("Aim")
+local tAim = Themes[currentTheme]
+
+local AimHeader = Instance.new("TextLabel")
+AimHeader.Size = UDim2.new(1, 0, 0, 20)
+AimHeader.BackgroundTransparency = 1
+AimHeader.Text = "🎯  AIM"
+AimHeader.TextColor3 = tAim.accent
+AimHeader.Font = Enum.Font.GothamBold
+AimHeader.TextSize = 12
+AimHeader.TextXAlignment = Enum.TextXAlignment.Left
+AimHeader.ZIndex = 5
+AimHeader.Parent = AimPage
+
+local TargetSectionLbl = Instance.new("TextLabel")
+TargetSectionLbl.Size = UDim2.new(1, 0, 0, 14)
+TargetSectionLbl.BackgroundTransparency = 1
+TargetSectionLbl.Text = "MỤC TIÊU"
+TargetSectionLbl.TextColor3 = tAim.subText
+TargetSectionLbl.Font = Enum.Font.GothamBold
+TargetSectionLbl.TextSize = 9
+TargetSectionLbl.TextXAlignment = Enum.TextXAlignment.Left
+TargetSectionLbl.ZIndex = 5
+TargetSectionLbl.Parent = AimPage
+
+local SelectedTarget = nil
+local TargetSelectBtn = Instance.new("TextButton")
+TargetSelectBtn.Size = UDim2.new(1, 0, 0, 28)
+TargetSelectBtn.BackgroundColor3 = tAim.elementBackground
+TargetSelectBtn.BackgroundTransparency = 0.2
+TargetSelectBtn.Text = "👤  Chưa chọn mục tiêu"
+TargetSelectBtn.TextColor3 = tAim.subText
+TargetSelectBtn.Font = Enum.Font.GothamBold
+TargetSelectBtn.TextSize = 10
+TargetSelectBtn.TextXAlignment = Enum.TextXAlignment.Left
+TargetSelectBtn.BorderSizePixel = 0
+TargetSelectBtn.AutoButtonColor = false
+TargetSelectBtn.ZIndex = 5
+TargetSelectBtn.Parent = AimPage
+addCorner(TargetSelectBtn, 5)
+local TargetSelectStroke = addStroke(TargetSelectBtn, tAim.elementStroke, 1, 0.4)
+local TargetSelectPad = Instance.new("UIPadding"); TargetSelectPad.PaddingLeft = UDim.new(0, 10); TargetSelectPad.Parent = TargetSelectBtn
+
+local TargetListFrame = Instance.new("Frame")
+TargetListFrame.Size = UDim2.new(1, 0, 0, 110)
+TargetListFrame.BackgroundColor3 = tAim.background
+TargetListFrame.BackgroundTransparency = 0.05
+TargetListFrame.BorderSizePixel = 0
+TargetListFrame.Visible = false
+TargetListFrame.ZIndex = 10
+TargetListFrame.Parent = AimPage
+addCorner(TargetListFrame, 5)
+addStroke(TargetListFrame, tAim.elementStroke, 1, 0.3)
+local TargetScroll = Instance.new("ScrollingFrame")
+TargetScroll.Size = UDim2.new(1, -6, 1, -6)
+TargetScroll.Position = UDim2.new(0, 3, 0, 3)
+TargetScroll.BackgroundTransparency = 1
+TargetScroll.BorderSizePixel = 0
+TargetScroll.ScrollBarThickness = 2
+TargetScroll.ScrollBarImageColor3 = tAim.accent
+TargetScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+TargetScroll.ZIndex = 11
+TargetScroll.Parent = TargetListFrame
+local TargetListLayout = Instance.new("UIListLayout")
+TargetListLayout.Padding = UDim.new(0, 3)
+TargetListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+TargetListLayout.Parent = TargetScroll
+
+local function RefreshTargetList()
+    for _, v in ipairs(TargetScroll:GetChildren()) do if v:IsA("TextButton") then v:Destroy() end end
+    local count = 0
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= Player then
+            count = count + 1
+            local btn = Instance.new("TextButton")
+            btn.Size = UDim2.new(1, -3, 0, 22)
+            btn.BackgroundColor3 = tAim.elementBackground
+            btn.BackgroundTransparency = 0.4
+            btn.Text = "  " .. plr.DisplayName
+            btn.TextColor3 = tAim.text
+            btn.Font = Enum.Font.Gotham
+            btn.TextSize = 9
+            btn.TextXAlignment = Enum.TextXAlignment.Left
+            btn.BorderSizePixel = 0
+            btn.AutoButtonColor = false
+            btn.ZIndex = 12
+            btn.Parent = TargetScroll
+            addCorner(btn, 4)
+            btn.MouseButton1Click:Connect(function()
+                SelectedTarget = plr
+                TargetSelectBtn.Text = "👤  " .. plr.DisplayName
+                TargetSelectBtn.TextColor3 = tAim.accent
+                if Logic.setSelectedTarget then Logic.setSelectedTarget(plr) end
+                TargetListFrame.Visible = false
+            end)
+        end
+    end
+    if count == 0 then
+        local empty = Instance.new("TextLabel")
+        empty.Size = UDim2.new(1, -3, 0, 22)
+        empty.BackgroundTransparency = 1
+        empty.Text = "  Không có người chơi khác"
+        empty.TextColor3 = tAim.subText
+        empty.Font = Enum.Font.Gotham
+        empty.TextSize = 9
+        empty.TextXAlignment = Enum.TextXAlignment.Left
+        empty.ZIndex = 12
+        empty.Parent = TargetScroll
+    end
+    task.wait()
+    TargetScroll.CanvasSize = UDim2.new(0, 0, 0, TargetListLayout.AbsoluteContentSize.Y + 6)
+end
+TargetSelectBtn.MouseButton1Click:Connect(function() TargetListFrame.Visible = not TargetListFrame.Visible if TargetListFrame.Visible then RefreshTargetList() end end)
+
+local ToolsSectionLbl = Instance.new("TextLabel")
+ToolsSectionLbl.Size = UDim2.new(1, 0, 0, 14)
+ToolsSectionLbl.BackgroundTransparency = 1
+ToolsSectionLbl.Text = "CÔNG CỤ"
+ToolsSectionLbl.TextColor3 = tAim.subText
+ToolsSectionLbl.Font = Enum.Font.GothamBold
+ToolsSectionLbl.TextSize = 9
+ToolsSectionLbl.TextXAlignment = Enum.TextXAlignment.Left
+ToolsSectionLbl.ZIndex = 5
+ToolsSectionLbl.Parent = AimPage
+
+local SnowAimBtn = Instance.new("TextButton")
+SnowAimBtn.Size = UDim2.new(1, 0, 0, 36)
+SnowAimBtn.BackgroundColor3 = tAim.elementBackground
+SnowAimBtn.BackgroundTransparency = 0.1
+SnowAimBtn.Text = "❄  SNOW"
+SnowAimBtn.TextColor3 = tAim.accent
+SnowAimBtn.Font = Enum.Font.GothamBold
+SnowAimBtn.TextSize = 11
+SnowAimBtn.BorderSizePixel = 0
+SnowAimBtn.AutoButtonColor = false
+SnowAimBtn.ZIndex = 5
+SnowAimBtn.Parent = AimPage
+addCorner(SnowAimBtn, 6)
+addStroke(SnowAimBtn, tAim.accent, 1, 0.3)
+SnowAimBtn.MouseButton1Click:Connect(function()
+    if Logic.fireSnowOnce then Logic.fireSnowOnce() end
+end)
+
+local RpgAimBtn = Instance.new("TextButton")
+RpgAimBtn.Size = UDim2.new(1, 0, 0, 36)
+RpgAimBtn.BackgroundColor3 = tAim.elementBackground
+RpgAimBtn.BackgroundTransparency = 0.1
+RpgAimBtn.Text = "🚀  RPG"
+RpgAimBtn.TextColor3 = tAim.accent
+RpgAimBtn.Font = Enum.Font.GothamBold
+RpgAimBtn.TextSize = 11
+RpgAimBtn.BorderSizePixel = 0
+RpgAimBtn.AutoButtonColor = false
+RpgAimBtn.ZIndex = 5
+RpgAimBtn.Parent = AimPage
+addCorner(RpgAimBtn, 6)
+addStroke(RpgAimBtn, tAim.accent, 1, 0.3)
+RpgAimBtn.MouseButton1Click:Connect(function()
+    if Logic.fireRpgOnce then Logic.fireRpgOnce() end
+end)
+
+local HintLbl = Instance.new("TextLabel")
+HintLbl.Size = UDim2.new(1, 0, 0, 36)
+HintLbl.BackgroundTransparency = 1
+HintLbl.Text = "💡 SNOW: tool 1 chờ 0.02s, tool 2 chờ 0.08s. Smart prediction dự đoán vị trí + aim chest."
+HintLbl.TextColor3 = tAim.subText
+HintLbl.Font = Enum.Font.Gotham
+HintLbl.TextSize = 9
+HintLbl.TextWrapped = true
+HintLbl.TextXAlignment = Enum.TextXAlignment.Left
+HintLbl.TextYAlignment = Enum.TextYAlignment.Top
+HintLbl.ZIndex = 5
+HintLbl.Parent = AimPage
+
+-- ============ ESP PAGE ============
 local EspPage = CreatePage("Esp")
-local CustomizePage = CreatePage("Customize")
+local tEsp = Themes[currentTheme]
 
-local PageKeyMap = {
-    Home = HomePage,
-    Fight = FightPage,
-    Aim = AimPage,
-    Esp = EspPage,
-    Customize = CustomizePage,
+local EspHeader = Instance.new("TextLabel")
+EspHeader.Size = UDim2.new(1, 0, 0, 20)
+EspHeader.BackgroundTransparency = 1
+EspHeader.Text = "👁  ESP"
+EspHeader.TextColor3 = tEsp.accent
+EspHeader.Font = Enum.Font.GothamBold
+EspHeader.TextSize = 12
+EspHeader.TextXAlignment = Enum.TextXAlignment.Left
+EspHeader.ZIndex = 5
+EspHeader.Parent = EspPage
+
+local EspState = {Outline = false, Name = false, Health = false, Cash = false}
+local EspToggleDefs = {
+    {key = "Outline", label = "ESP Outline", order = 1},
+    {key = "Name", label = "ESP Tên", order = 2},
+    {key = "Health", label = "ESP Máu", order = 3},
+    {key = "Cash", label = "ESP Tiền (Cash)", order = 4},
 }
-
--- ============================================================
--- RENDER FEATURE TỰ ĐỘNG
--- ============================================================
-_G.TH.AddFeatureToGui = function(feature)
-    local page = PageKeyMap[feature.page]
-    if not page then return end
-    local t = Themes[currentTheme]
-
-    if feature.type == "button" then
-        local btn = Instance.new("TextButton")
-        btn.Size = UDim2.new(1, 0, 0, 30)
-        btn.BackgroundColor3 = t.elementBackground
-        btn.BackgroundTransparency = 0.1
-        btn.Text = feature.name
-        btn.TextColor3 = t.accent
-        btn.Font = Enum.Font.GothamBold
-        btn.TextSize = 10
-        btn.BorderSizePixel = 0
-        btn.AutoButtonColor = false
-        btn.ZIndex = 5
-        btn.Parent = page
-        addCorner(btn, 5)
-        local s = addStroke(btn, t.accent, 1, 0.3)
-        btn.MouseEnter:Connect(function() tween(btn, 0.15, {BackgroundTransparency = 0}) tween(s, 0.15, {Transparency = 0}) end)
-        btn.MouseLeave:Connect(function() tween(btn, 0.15, {BackgroundTransparency = 0.1}) tween(s, 0.15, {Transparency = 0.3}) end)
-        btn.MouseButton1Click:Connect(function() pcall(feature.callback) end)
-    elseif feature.type == "toggle" then
-        local row = Instance.new("Frame")
-        row.Size = UDim2.new(1, 0, 0, 26)
-        row.BackgroundColor3 = t.elementBackground
-        row.BackgroundTransparency = 0.35
-        row.BorderSizePixel = 0
-        row.ZIndex = 5
-        row.Parent = page
-        addCorner(row, 5)
-        addStroke(row, t.elementStroke, 1, 0.5)
-        local lbl = Instance.new("TextLabel")
-        lbl.Size = UDim2.new(1, -60, 1, 0)
-        lbl.Position = UDim2.new(0, 10, 0, 0)
-        lbl.BackgroundTransparency = 1
-        lbl.Text = feature.name
-        lbl.TextColor3 = t.text
-        lbl.Font = Enum.Font.GothamBold
-        lbl.TextSize = 10
-        lbl.TextXAlignment = Enum.TextXAlignment.Left
-        lbl.ZIndex = 6
-        lbl.Parent = row
-        local toggleBg = Instance.new("Frame")
-        toggleBg.Size = UDim2.new(0, 36, 0, 18)
-        toggleBg.Position = UDim2.new(1, -44, 0.5, -9)
-        toggleBg.BackgroundColor3 = t.elementStroke
-        toggleBg.BorderSizePixel = 0
-        toggleBg.ZIndex = 6
-        toggleBg.Parent = row
-        addCorner(toggleBg, 999)
-        local knob = Instance.new("Frame")
-        knob.Size = UDim2.new(0, 14, 0, 14)
-        knob.Position = UDim2.new(0, 2, 0.5, -7)
-        knob.BackgroundColor3 = t.subText
-        knob.BorderSizePixel = 0
-        knob.ZIndex = 7
-        knob.Parent = toggleBg
-        addCorner(knob, 999)
-        local btn = Instance.new("TextButton")
-        btn.Size = UDim2.new(1, 0, 1, 0)
-        btn.BackgroundTransparency = 1
-        btn.Text = ""
-        btn.ZIndex = 8
-        btn.Parent = row
-        local state = feature.default or false
-        local function refresh()
-            if state then
-                tween(toggleBg, 0.15, {BackgroundColor3 = t.accent})
-                tween(knob, 0.15, {Position = UDim2.new(1, -16, 0.5, -7), BackgroundColor3 = t.tabSelectedText})
-            else
-                tween(toggleBg, 0.15, {BackgroundColor3 = t.elementStroke})
-                tween(knob, 0.15, {Position = UDim2.new(0, 2, 0.5, -7), BackgroundColor3 = t.subText})
-            end
+for _, def in ipairs(EspToggleDefs) do
+    local row = Instance.new("Frame")
+    row.Size = UDim2.new(1, 0, 0, 22)
+    row.BackgroundColor3 = tEsp.elementBackground
+    row.BackgroundTransparency = 0.4
+    row.BorderSizePixel = 0
+    row.ZIndex = 5
+    row.Parent = EspPage
+    addCorner(row, 4)
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(1, -50, 1, 0)
+    lbl.Position = UDim2.new(0, 10, 0, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = def.label
+    lbl.TextColor3 = tEsp.text
+    lbl.Font = Enum.Font.Gotham
+    lbl.TextSize = 10
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.ZIndex = 6
+    lbl.Parent = row
+    local toggleBg = Instance.new("Frame")
+    toggleBg.Size = UDim2.new(0, 28, 0, 14)
+    toggleBg.Position = UDim2.new(1, -36, 0.5, -7)
+    toggleBg.BackgroundColor3 = tEsp.elementStroke
+    toggleBg.BorderSizePixel = 0
+    toggleBg.ZIndex = 6
+    toggleBg.Parent = row
+    addCorner(toggleBg, 999)
+    local knob = Instance.new("Frame")
+    knob.Size = UDim2.new(0, 10, 0, 10)
+    knob.Position = UDim2.new(0, 2, 0.5, -5)
+    knob.BackgroundColor3 = tEsp.subText
+    knob.BorderSizePixel = 0
+    knob.ZIndex = 7
+    knob.Parent = toggleBg
+    addCorner(knob, 999)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, 0, 1, 0)
+    btn.BackgroundTransparency = 1
+    btn.Text = ""
+    btn.ZIndex = 8
+    btn.Parent = row
+    local state = false
+    btn.MouseButton1Click:Connect(function()
+        state = not state
+        EspState[def.key] = state
+        if state then
+            tween(toggleBg, 0.15, {BackgroundColor3 = tEsp.accent})
+            tween(knob, 0.15, {Position = UDim2.new(1, -12, 0.5, -5), BackgroundColor3 = tEsp.tabSelectedText})
+        else
+            tween(toggleBg, 0.15, {BackgroundColor3 = tEsp.elementStroke})
+            tween(knob, 0.15, {Position = UDim2.new(0, 2, 0.5, -5), BackgroundColor3 = tEsp.subText})
         end
-        refresh()
-        btn.MouseButton1Click:Connect(function()
-            state = not state
-            refresh()
-            pcall(feature.callback, state)
-        end)
-    elseif feature.type == "slider" then
-        local container = Instance.new("Frame")
-        container.Size = UDim2.new(1, 0, 0, 42)
-        container.BackgroundColor3 = t.elementBackground
-        container.BackgroundTransparency = 0.35
-        container.BorderSizePixel = 0
-        container.ZIndex = 5
-        container.Parent = page
-        addCorner(container, 5)
-        addStroke(container, t.elementStroke, 1, 0.5)
-        local nameLbl = Instance.new("TextLabel")
-        nameLbl.Size = UDim2.new(0.6, 0, 0, 16)
-        nameLbl.Position = UDim2.new(0, 10, 0, 4)
-        nameLbl.BackgroundTransparency = 1
-        nameLbl.Text = feature.name
-        nameLbl.TextColor3 = t.subText
-        nameLbl.Font = Enum.Font.Gotham
-        nameLbl.TextSize = 10
-        nameLbl.TextXAlignment = Enum.TextXAlignment.Left
-        nameLbl.ZIndex = 6
-        nameLbl.Parent = container
-        local valLbl = Instance.new("TextLabel")
-        valLbl.Size = UDim2.new(0.4, 0, 0, 16)
-        valLbl.Position = UDim2.new(0.6, -10, 0, 4)
-        valLbl.BackgroundTransparency = 1
-        valLbl.TextColor3 = t.accent
-        valLbl.Font = Enum.Font.GothamBold
-        valLbl.TextSize = 10
-        valLbl.TextXAlignment = Enum.TextXAlignment.Right
-        valLbl.ZIndex = 6
-        valLbl.Parent = container
-        local track = Instance.new("Frame")
-        track.Size = UDim2.new(1, -20, 0, 4)
-        track.Position = UDim2.new(0, 10, 0, 28)
-        track.BackgroundColor3 = t.elementStroke
-        track.BorderSizePixel = 0
-        track.ZIndex = 6
-        track.Parent = container
-        addCorner(track, 2)
-        local fill = Instance.new("Frame")
-        fill.BackgroundColor3 = t.accent
-        fill.BorderSizePixel = 0
-        fill.ZIndex = 7
-        fill.Parent = track
-        addCorner(fill, 2)
-        local handle = Instance.new("Frame")
-        handle.Size = UDim2.new(0, 12, 0, 12)
-        handle.AnchorPoint = Vector2.new(0.5, 0.5)
-        handle.Position = UDim2.new(0, 0, 0.5, 0)
-        handle.BackgroundColor3 = t.accentLight
-        handle.BorderSizePixel = 0
-        handle.ZIndex = 8
-        handle.Parent = track
-        addCorner(handle, 999)
-        addStroke(handle, t.accent, 1.5, 0)
-        local value = feature.default or feature.min
-        local function formatVal(v)
-            if feature.decimals <= 0 then return tostring(math.floor(v + 0.5)) .. feature.suffix end
-            return string.format("%." .. feature.decimals .. "f", v) .. feature.suffix
-        end
-        local function setValue(v)
-            v = math.clamp(v, feature.min, feature.max)
-            value = v
-            local pct = (v - feature.min) / (feature.max - feature.min)
-            fill.Size = UDim2.new(pct, 0, 1, 0)
-            handle.Position = UDim2.new(pct, 0, 0.5, 0)
-            valLbl.Text = formatVal(v)
-            pcall(feature.callback, v)
-        end
-        local dragging = false
-        local function updateFromX(x)
-            local absX = track.AbsolutePosition.X
-            local width = track.AbsoluteSize.X
-            if width <= 0 then return end
-            local pct = math.clamp((x - absX) / width, 0, 1)
-            setValue(feature.min + pct * (feature.max - feature.min))
-        end
-        track.InputBegan:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                dragging = true
-                updateFromX(input.Position.X)
-            end
-        end)
-        handle.InputBegan:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                dragging = true
-                updateFromX(input.Position.X)
-            end
-        end)
-        UserInputService.InputChanged:Connect(function(input)
-            if not dragging then return end
-            if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-                updateFromX(input.Position.X)
-            end
-        end)
-        UserInputService.InputEnded:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                dragging = false
-            end
-        end)
-        setValue(value)
-    end
+    end)
 end
 
-if _G.TH.Features then
-    for _, f in ipairs(_G.TH.Features) do
-        _G.TH.AddFeatureToGui(f)
+-- ============ CUSTOMIZE PAGE ============
+local CustomizePage = CreatePage("Customize")
+local tCustom = Themes[currentTheme]
+
+local MovementHeader = Instance.new("TextLabel")
+MovementHeader.Size = UDim2.new(1, 0, 0, 22)
+MovementHeader.BackgroundTransparency = 1
+MovementHeader.Text = "🏃  Di chuyển"
+MovementHeader.TextColor3 = tCustom.accent
+MovementHeader.Font = Enum.Font.GothamBold
+MovementHeader.TextSize = 13
+MovementHeader.TextXAlignment = Enum.TextXAlignment.Left
+MovementHeader.ZIndex = 5
+MovementHeader.Parent = CustomizePage
+
+local SpeedSlider = CreateSlider({parent = CustomizePage, name = "Tốc độ chạy", min = 16, max = 80, default = 16, decimals = 0,
+    callback = function(v) if Logic.applySpeedJump then Logic.applySpeedJump(v, nil, true, false) end end})
+local JumpSlider = CreateSlider({parent = CustomizePage, name = "Lực nhảy", min = 7.2, max = 100, default = 7.2, decimals = 1,
+    callback = function(v) if Logic.applySpeedJump then Logic.applySpeedJump(nil, v, false, true) end end})
+
+local HitboxHeader = Instance.new("TextLabel")
+HitboxHeader.Size = UDim2.new(1, 0, 0, 22)
+HitboxHeader.BackgroundTransparency = 1
+HitboxHeader.Text = "🥊  Hitbox"
+HitboxHeader.TextColor3 = tCustom.accent
+HitboxHeader.Font = Enum.Font.GothamBold
+HitboxHeader.TextSize = 13
+HitboxHeader.TextXAlignment = Enum.TextXAlignment.Left
+HitboxHeader.ZIndex = 5
+HitboxHeader.Parent = CustomizePage
+
+local ExpandHitboxRow = Instance.new("Frame")
+ExpandHitboxRow.Size = UDim2.new(1, 0, 0, 30)
+ExpandHitboxRow.BackgroundColor3 = tCustom.elementBackground
+ExpandHitboxRow.BackgroundTransparency = 0.3
+ExpandHitboxRow.BorderSizePixel = 0
+ExpandHitboxRow.ZIndex = 5
+ExpandHitboxRow.Parent = CustomizePage
+addCorner(ExpandHitboxRow, 6)
+addStroke(ExpandHitboxRow, tCustom.elementStroke, 1, 0.4)
+
+local ExpandHitboxLbl = Instance.new("TextLabel")
+ExpandHitboxLbl.Size = UDim2.new(1, -60, 1, 0)
+ExpandHitboxLbl.Position = UDim2.new(0, 10, 0, 0)
+ExpandHitboxLbl.BackgroundTransparency = 1
+ExpandHitboxLbl.Text = "🥊  Expand Hitbox"
+ExpandHitboxLbl.TextColor3 = tCustom.text
+ExpandHitboxLbl.Font = Enum.Font.GothamBold
+ExpandHitboxLbl.TextSize = 10
+ExpandHitboxLbl.TextXAlignment = Enum.TextXAlignment.Left
+ExpandHitboxLbl.ZIndex = 6
+ExpandHitboxLbl.Parent = ExpandHitboxRow
+
+local ExpandHitboxStatus = Instance.new("TextLabel")
+ExpandHitboxStatus.Size = UDim2.new(0, 40, 1, 0)
+ExpandHitboxStatus.Position = UDim2.new(1, -50, 0, 0)
+ExpandHitboxStatus.BackgroundTransparency = 1
+ExpandHitboxStatus.Text = "OFF"
+ExpandHitboxStatus.TextColor3 = tCustom.subText
+ExpandHitboxStatus.Font = Enum.Font.GothamBold
+ExpandHitboxStatus.TextSize = 9
+ExpandHitboxStatus.TextXAlignment = Enum.TextXAlignment.Right
+ExpandHitboxStatus.ZIndex = 6
+ExpandHitboxStatus.Parent = ExpandHitboxRow
+
+local ExpandHitboxBtn = Instance.new("TextButton")
+ExpandHitboxBtn.Size = UDim2.new(1, 0, 1, 0)
+ExpandHitboxBtn.BackgroundTransparency = 1
+ExpandHitboxBtn.Text = ""
+ExpandHitboxBtn.ZIndex = 7
+ExpandHitboxBtn.Parent = ExpandHitboxRow
+
+local expandOn = false
+ExpandHitboxBtn.MouseButton1Click:Connect(function()
+    expandOn = not expandOn
+    ExpandHitboxStatus.Text = expandOn and "ON" or "OFF"
+    ExpandHitboxStatus.TextColor3 = expandOn and tCustom.accent or tCustom.subText
+    if Logic.setExpandEnabled then Logic.setExpandEnabled(expandOn) end
+end)
+
+local ExpandHitboxSlider = CreateSlider({parent = CustomizePage, name = "Hitbox Size", min = 5, max = 25, default = 10, decimals = 0,
+    callback = function(v) if Logic.setAuraDistance then Logic.setAuraDistance(v) end end})
+
+local ThemeHeader = Instance.new("TextLabel")
+ThemeHeader.Size = UDim2.new(1, 0, 0, 22)
+ThemeHeader.BackgroundTransparency = 1
+ThemeHeader.Text = "🎨  Giao diện"
+ThemeHeader.TextColor3 = tCustom.accent
+ThemeHeader.Font = Enum.Font.GothamBold
+ThemeHeader.TextSize = 13
+ThemeHeader.TextXAlignment = Enum.TextXAlignment.Left
+ThemeHeader.ZIndex = 5
+ThemeHeader.Parent = CustomizePage
+
+local ThemeToggleBtn = Instance.new("TextButton")
+ThemeToggleBtn.Size = UDim2.new(1, 0, 0, 28)
+ThemeToggleBtn.BackgroundColor3 = tCustom.elementBackground
+ThemeToggleBtn.BackgroundTransparency = 0.2
+ThemeToggleBtn.Text = "▼  Mở danh sách giao diện"
+ThemeToggleBtn.TextColor3 = tCustom.text
+ThemeToggleBtn.Font = Enum.Font.GothamBold
+ThemeToggleBtn.TextSize = 11
+ThemeToggleBtn.TextXAlignment = Enum.TextXAlignment.Left
+ThemeToggleBtn.BorderSizePixel = 0
+ThemeToggleBtn.AutoButtonColor = false
+ThemeToggleBtn.ZIndex = 5
+ThemeToggleBtn.Parent = CustomizePage
+addCorner(ThemeToggleBtn, 6)
+local ThemeToggleStroke = addStroke(ThemeToggleBtn, tCustom.elementStroke, 1, 0.4)
+local ThemeTogglePad = Instance.new("UIPadding"); ThemeTogglePad.PaddingLeft = UDim.new(0, 12); ThemeTogglePad.Parent = ThemeToggleBtn
+local ThemeGridContainer = Instance.new("Frame")
+ThemeGridContainer.Size = UDim2.new(1, 0, 0, 0)
+ThemeGridContainer.ClipsDescendants = true
+ThemeGridContainer.BackgroundTransparency = 1
+ThemeGridContainer.Visible = false
+ThemeGridContainer.ZIndex = 5
+ThemeGridContainer.Parent = CustomizePage
+local Grid = Instance.new("Frame")
+Grid.Size = UDim2.new(1, 0, 0, 210)
+Grid.BackgroundTransparency = 1
+Grid.ZIndex = 5
+Grid.Parent = ThemeGridContainer
+local GridLayout = Instance.new("UIGridLayout")
+GridLayout.CellSize = UDim2.new(0, 175, 0, 96)
+GridLayout.CellPadding = UDim2.new(0, 8, 0, 10)
+GridLayout.SortOrder = Enum.SortOrder.LayoutOrder
+GridLayout.FillDirectionMaxCells = 2
+GridLayout.Parent = Grid
+local themeExpanded = false
+local function SetThemeExpanded(state)
+    themeExpanded = state
+    if state then
+        ThemeToggleBtn.Text = "▲  Đóng danh sách giao diện"
+        ThemeGridContainer.Visible = true
+        ThemeGridContainer.Size = UDim2.new(1, 0, 0, 0)
+        tween(ThemeGridContainer, 0.3, {Size = UDim2.new(1, 0, 0, 210)}, Enum.EasingStyle.Quart)
+    else
+        ThemeToggleBtn.Text = "▼  Mở danh sách giao diện"
+        local tw = tween(ThemeGridContainer, 0.3, {Size = UDim2.new(1, 0, 0, 0)}, Enum.EasingStyle.Quart)
+        tw.Completed:Connect(function() if not themeExpanded then ThemeGridContainer.Visible = false end end)
     end
 end
+ThemeToggleBtn.MouseButton1Click:Connect(function() SetThemeExpanded(not themeExpanded) end)
+
+local ThemeButtons = {}
+local function CreateThemeButton(themeKey, order)
+    local t = Themes[themeKey]
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0, 175, 0, 96)
+    btn.BackgroundColor3 = t.background
+    btn.Text = ""
+    btn.BorderSizePixel = 0
+    btn.AutoButtonColor = false
+    btn.LayoutOrder = order
+    btn.ZIndex = 6
+    btn.Parent = Grid
+    addCorner(btn, 10)
+    local stroke = addStroke(btn, t.elementStroke, 1.5, 0.4)
+    local preview = Instance.new("Frame")
+    preview.Size = UDim2.new(1, -16, 0, 50)
+    preview.Position = UDim2.new(0, 8, 0, 8)
+    preview.BackgroundColor3 = t.backgroundGrad
+    preview.BorderSizePixel = 0
+    preview.ZIndex = 7
+    preview.Parent = btn
+    addCorner(preview, 6)
+    local nameLbl = Instance.new("TextLabel")
+    nameLbl.Size = UDim2.new(1, -16, 0, 22)
+    nameLbl.Position = UDim2.new(0, 8, 1, -28)
+    nameLbl.BackgroundTransparency = 1
+    nameLbl.Text = t.name
+    nameLbl.TextColor3 = t.text
+    nameLbl.Font = Enum.Font.GothamBold
+    nameLbl.TextSize = 11
+    nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+    nameLbl.ZIndex = 8
+    nameLbl.Parent = btn
+    local data = {key = themeKey, btn = btn, stroke = stroke, active = false}
+    table.insert(ThemeButtons, data)
+    btn.MouseButton1Click:Connect(function()
+        currentTheme = themeKey
+        _G.TeungHeuiTheme = themeKey
+        SetThemeExpanded(false)
+        for _, p in pairs(Pages) do
+            p.ScrollBarImageColor3 = Themes[themeKey].accent
+        end
+    end)
+    return data
+end
+
+for i, key in ipairs(ThemeOrder) do CreateThemeButton(key, i) end
 
 SetActivePage("Home")
+
+_G.TH = _G.TH or {}
+_G.TH.Pages = Pages
+_G.TH.Themes = Themes
+_G.TH.CurrentTheme = function() return currentTheme end
