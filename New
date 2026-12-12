@@ -799,52 +799,102 @@ local function getToolsByList(valid)
 end
 
 local AimHitbox = {
-    gui = nil,
-    frame = nil,
-    stroke = nil,
+    part = nil,
+    highlight = nil,
+    welds = {},
     update = function() end,
+    destroy = function() end,
 }
 
-local function createAimHitbox()
-    if AimHitbox.gui and AimHitbox.gui.Parent then AimHitbox.gui:Destroy() end
-    local gui = Instance.new("BillboardGui")
-    gui.Name = "TH_AimHitbox"
-    gui.Size = UDim2.new(0, 130, 0, 160)
-    gui.StudsOffset = Vector3.new(0, 0, 0)
-    gui.AlwaysOnTop = true
-    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    gui.Parent = PlayerGui
-    gui.Enabled = false
-    AimHitbox.gui = gui
-    local frame = Instance.new("Frame")
-    frame.Size = UDim2.new(1, 0, 1, 0)
-    frame.BackgroundColor3 = Color3.fromRGB(150, 255, 180)
-    frame.BackgroundTransparency = 0.75
-    frame.BorderSizePixel = 0
-    frame.ZIndex = 1
-    frame.Parent = gui
-    addCorner(frame, 8)
-    local stroke = Instance.new("UIStroke")
-    stroke.Color = Color3.fromRGB(255, 255, 255)
-    stroke.Thickness = 2
-    stroke.Transparency = 0
-    stroke.Parent = frame
-    AimHitbox.frame = frame
-    AimHitbox.stroke = stroke
-    AimHitbox.update = function()
-        if not SelectedTarget then gui.Enabled = false return end
-        local char = SelectedTarget.Character
-        if not char then gui.Enabled = false return end
-        local torso = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso") or char:FindFirstChild("HumanoidRootPart")
-        if not torso then gui.Enabled = false return end
-        gui.Adornee = torso
-        gui.Enabled = true
+local function clearAimHitbox()
+    if AimHitbox.highlight and AimHitbox.highlight.Parent then AimHitbox.highlight:Destroy() end
+    if AimHitbox.part and AimHitbox.part.Parent then AimHitbox.part:Destroy() end
+    for _, w in ipairs(AimHitbox.welds) do if w and w.Parent then w:Destroy() end end
+    AimHitbox.part = nil
+    AimHitbox.highlight = nil
+    AimHitbox.welds = {}
+end
+
+local function buildAimHitboxForTarget()
+    clearAimHitbox()
+    if not SelectedTarget then return end
+    local char = SelectedTarget.Character
+    if not char then return end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    local torso = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso") or hrp
+    if not torso or not hrp then return end
+
+    local hitbox = Instance.new("Part")
+    hitbox.Name = "TH_AimHitbox"
+    hitbox.Size = Vector3.new(5, 6.5, 5)
+    hitbox.CFrame = torso.CFrame
+    hitbox.Anchored = false
+    hitbox.CanCollide = false
+    hitbox.CanQuery = false
+    hitbox.CanTouch = false
+    hitbox.Massless = true
+    hitbox.Transparency = 0.65
+    hitbox.Color = Color3.fromRGB(150, 255, 180)
+    hitbox.Material = Enum.Material.SmoothPlastic
+    hitbox.TopSurface = Enum.SurfaceType.Smooth
+    hitbox.BottomSurface = Enum.SurfaceType.Smooth
+    hitbox.Parent = workspace
+
+    local w1 = Instance.new("WeldConstraint")
+    w1.Part0 = hitbox
+    w1.Part1 = torso
+    w1.Parent = hitbox
+    AimHitbox.welds = {w1}
+
+    local hl = Instance.new("Highlight")
+    hl.Name = "TH_AimHitboxHighlight"
+    hl.Adornee = hitbox
+    hl.FillColor = Color3.fromRGB(150, 255, 180)
+    hl.FillTransparency = 0.85
+    hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+    hl.OutlineTransparency = 0
+    hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    hl.Parent = hitbox
+
+    AimHitbox.part = hitbox
+    AimHitbox.highlight = hl
+
+    char.AncestryChanged:Connect(function()
+        if not char:IsDescendantOf(workspace) then
+            if AimHitbox.part and AimHitbox.part.Parent then clearAimHitbox() end
+        end
+    end)
+end
+
+AimHitbox.update = function()
+    if not SelectedTarget then
+        if AimHitbox.part then clearAimHitbox() end
+        return
+    end
+    local char = SelectedTarget.Character
+    if not char then
+        if AimHitbox.part then clearAimHitbox() end
+        return
+    end
+    local torso = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso") or char:FindFirstChild("HumanoidRootPart")
+    if not torso then
+        if AimHitbox.part then clearAimHitbox() end
+        return
+    end
+    if not AimHitbox.part or not AimHitbox.part.Parent then
+        buildAimHitboxForTarget()
+        return
+    end
+    if AimHitbox.welds[1] and AimHitbox.welds[1].Part1 ~= torso then
+        buildAimHitboxForTarget()
     end
 end
-createAimHitbox()
+
+AimHitbox.destroy = clearAimHitbox
+
 task.spawn(function()
-    while AimHitbox.gui and AimHitbox.gui.Parent do
-        task.wait(0.1)
+    while MainGui.Parent do
+        task.wait(0.25)
         if AimHitbox.update then AimHitbox.update() end
     end
 end)
