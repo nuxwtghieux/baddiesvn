@@ -826,7 +826,7 @@ local function buildAimHitboxForTarget()
 
     local hitbox = Instance.new("Part")
     hitbox.Name = "TH_AimHitbox"
-    hitbox.Size = Vector3.new(5, 6.5, 5)
+    hitbox.Size = Vector3.new(40, 40, 40)
     hitbox.CFrame = torso.CFrame
     hitbox.Anchored = false
     hitbox.CanCollide = false
