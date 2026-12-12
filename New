@@ -8,7 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
-local Version = "v.6.5.1"
+local Version = "v.6.8.0"
 
 local hookedRemotes = {}
 local function hookRemote(remote)
@@ -446,7 +446,29 @@ CreateStatusRow("Place ID", tostring(game.PlaceId))
 local _, TimeLabel = CreateStatusRow("Thời gian hiện tại", "")
 TimeLabel.Text = os.date("%H:%M:%S")
 
+local HotkeyHint = Instance.new("TextLabel")
+HotkeyHint.Size = UDim2.new(1, 0, 0, 14)
+HotkeyHint.BackgroundTransparency = 1
+HotkeyHint.Text = "⌨  RightShift = ẩn / hiện menu  •  Delete = tắt hẳn script"
+HotkeyHint.TextColor3 = t0.subText
+HotkeyHint.Font = Enum.Font.Gotham
+HotkeyHint.TextSize = 9
+HotkeyHint.TextXAlignment = Enum.TextXAlignment.Left
+HotkeyHint.ZIndex = 5
+HotkeyHint.Parent = HomePage
+
 local SliderList = {}
+
+local HumanoidDefaults = {}
+local function captureHumanoidDefaults()
+    local hum = Player.Character and Player.Character:FindFirstChildOfClass("Humanoid")
+    if not hum then return end
+    HumanoidDefaults.WalkSpeed = hum.WalkSpeed
+    HumanoidDefaults.UseJumpPower = hum.UseJumpPower
+    HumanoidDefaults.JumpPower = hum.JumpPower
+    HumanoidDefaults.JumpHeight = hum.JumpHeight
+end
+captureHumanoidDefaults()
 
 local function CreateSlider(config)
     local parent = config.parent
@@ -556,9 +578,23 @@ local function CreateSlider(config)
     local function applyValue()
         local hum = Player.Character and Player.Character:FindFirstChildOfClass("Humanoid")
         if not hum then return end
-        if not enabled then return end
-        if nameText == "Tốc độ chạy" then hum.WalkSpeed = value
-        elseif nameText == "Lực nhảy" then hum.JumpHeight = value end
+        if nameText == "Tốc độ chạy" then
+            if enabled then
+                hum.WalkSpeed = value
+            elseif HumanoidDefaults.WalkSpeed then
+                hum.WalkSpeed = HumanoidDefaults.WalkSpeed
+            end
+        elseif nameText == "Lực nhảy" then
+            if enabled then
+                pcall(function() hum.UseJumpPower = true end)
+                pcall(function() hum.JumpPower = value end)
+                pcall(function() hum.JumpHeight = value end)
+            elseif HumanoidDefaults.UseJumpPower ~= nil then
+                pcall(function() hum.UseJumpPower = HumanoidDefaults.UseJumpPower end)
+                pcall(function() hum.JumpPower = HumanoidDefaults.JumpPower end)
+                pcall(function() hum.JumpHeight = HumanoidDefaults.JumpHeight end)
+            end
+        end
     end
     local function setValue(v)
         v = math.clamp(snapVal(v), minVal, maxVal)
@@ -639,7 +675,7 @@ local function CreateSlider(config)
         refreshToggle()
         toggleBtn.MouseButton1Click:Connect(function() enabled = not enabled refreshToggle() applyValue() end)
     end
-    local sliderObj = {frame = container, stroke = containerStroke, label = nameLbl, valueLabel = valLbl, track = track, fill = fill, handle = handle, handleStroke = handleStroke, setValue = setValue, getValue = function() return value end, warnThreshold = warnThreshold, getEnabled = function() return enabled end, hasToggle = hasToggle}
+    local sliderObj = {frame = container, stroke = containerStroke, label = nameLbl, valueLabel = valLbl, track = track, fill = fill, handle = handle, handleStroke = handleStroke, setValue = setValue, getValue = function() return value end, reapply = applyValue, warnThreshold = warnThreshold, getEnabled = function() return enabled end, hasToggle = hasToggle}
     table.insert(SliderList, sliderObj)
     return sliderObj
 end
@@ -702,6 +738,7 @@ AntiStompBtn.ZIndex = 7
 AntiStompBtn.Parent = AntiStompRow
 
 local antiStompEnabled = false
+local antiStompPart = nil
 
 AntiStompBtn.MouseButton1Click:Connect(function()
     antiStompEnabled = not antiStompEnabled
@@ -710,9 +747,8 @@ AntiStompBtn.MouseButton1Click:Connect(function()
         AntiStompStatus.TextColor3 = tFight.accent
         tween(AntiStompRow, 0.2, {BackgroundTransparency = 0.15})
         task.spawn(function()
-            local character, humanoid, head
+            local humanoid, head
             local function setup(char)
-                character = char
                 humanoid = char:WaitForChild("Humanoid", 5)
                 head = char:WaitForChild("Head", 5)
             end
@@ -720,28 +756,36 @@ AntiStompBtn.MouseButton1Click:Connect(function()
             Player.CharacterAdded:Connect(setup)
             while antiStompEnabled do
                 task.wait(0.1)
-                if humanoid and humanoid.Health > 0 and humanoid.Health < humanoid.MaxHealth * 0.3 and head and head.Parent then
-                    if head.Position.Y <= workspace.FallenPartsDestroyHeight + 360 then continue end
-                    local part = Instance.new("Part")
-                    part.Name = "TH_AntiStomp"
-                    part.Size = Vector3.new(999, 8, 999)
-                    part.Position = head.Position + Vector3.new(0, 6, 0)
-                    part.Anchored = true
-                    part.CanCollide = true
-                    part.CanQuery = false
-                    part.CanTouch = false
-                    part.Transparency = 1
-                    part.Color = Color3.fromRGB(255, 0, 0)
-                    part.Parent = workspace
-                    task.wait(0.3)
-                    if part.Parent then part:Destroy() end
+                local low = humanoid and humanoid.Health > 0 and humanoid.Health < humanoid.MaxHealth * 0.3
+                if low and head and head.Parent and head.Position.Y > workspace.FallenPartsDestroyHeight + 360 then
+                    if not (antiStompPart and antiStompPart.Parent) then
+                        local part = Instance.new("Part")
+                        part.Name = "TH_AntiStomp"
+                        part.Size = Vector3.new(999, 8, 999)
+                        part.Anchored = true
+                        part.CanCollide = true
+                        part.CanQuery = false
+                        part.CanTouch = false
+                        part.Transparency = 1
+                        part.Color = Color3.fromRGB(255, 0, 0)
+                        part.Parent = workspace
+                        antiStompPart = part
+                    end
+                    antiStompPart.CFrame = CFrame.new(head.Position + Vector3.new(0, 6, 0))
+                elseif antiStompPart and antiStompPart.Parent then
+                    antiStompPart:Destroy()
+                    antiStompPart = nil
                 end
             end
+            if antiStompPart and antiStompPart.Parent then antiStompPart:Destroy() end
+            antiStompPart = nil
         end)
     else
         AntiStompStatus.Text = "OFF"
         AntiStompStatus.TextColor3 = tFight.subText
         tween(AntiStompRow, 0.2, {BackgroundTransparency = 0.3})
+        if antiStompPart and antiStompPart.Parent then antiStompPart:Destroy() end
+        antiStompPart = nil
     end
 end)
 
@@ -920,6 +964,16 @@ local function RefreshTargetList()
 end
 TargetSelectBtn.MouseButton1Click:Connect(function() TargetListFrame.Visible = not TargetListFrame.Visible if TargetListFrame.Visible then RefreshTargetList() end end)
 
+Players.PlayerRemoving:Connect(function(plr)
+    if SelectedTarget == plr then
+        SelectedTarget = nil
+        TargetSelectBtn.Text = "👤  Chưa chọn mục tiêu"
+        TargetSelectBtn.TextColor3 = Themes[currentTheme].subText
+        tween(TargetSelectStroke, 0.2, {Color = Themes[currentTheme].elementStroke, Transparency = 0.4})
+        pcall(clearTargetVisuals)
+    end
+end)
+
 local ToolsSectionLbl = Instance.new("TextLabel")
 ToolsSectionLbl.Size = UDim2.new(1, 0, 0, 14)
 ToolsSectionLbl.BackgroundTransparency = 1
@@ -949,15 +1003,6 @@ local function getToolsByList(valid)
     return tools
 end
 
-local function safeEquip(tool)
-    local char = Player.Character
-    if not char or not tool then return end
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    if hum then hum:UnequipTools() end
-    task.wait()
-    tool.Parent = char
-end
-
 local function giveBoard()
     if not getBoardRemote then return end
     pcall(function()
@@ -972,82 +1017,247 @@ local function giveBoard()
     end)
 end
 
+-- ===== HITBOX =====
 local hitboxEnabled = false
 local hitboxSize = 20
-local hitboxData = {}
+local HB = {}
+HB.GAP = 5
+HB.MIN = 4
+HB.data = {}
 
-local function applyHitbox(plr)
+function HB.safeSize(dist)
+    if not dist or dist <= 0 then return hitboxSize end
+    return math.clamp(dist - HB.GAP, math.min(HB.MIN, hitboxSize), hitboxSize)
+end
+
+function HB.myHrp()
+    local char = Player.Character
+    return char and char:FindFirstChild("HumanoidRootPart") or nil
+end
+
+function HB.apply(plr, size)
     if plr == Player then return end
     local char = plr.Character
-    if not char then return end
-    local hrp = char:FindFirstChild("HumanoidRootPart")
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
     if not hrp then return end
-    if hitboxData[plr] then return end
-    hitboxData[plr] = {
-        Size = hrp.Size,
-        Transparency = hrp.Transparency,
-        Color = hrp.Color,
-        Material = hrp.Material,
-        CanCollide = hrp.CanCollide,
-    }
-    hrp.Size = Vector3.new(hitboxSize, hitboxSize, hitboxSize)
+    if not HB.data[hrp] then
+        HB.data[hrp] = {
+            Size = hrp.Size,
+            Transparency = hrp.Transparency,
+            Color = hrp.Color,
+            Material = hrp.Material,
+            CanCollide = hrp.CanCollide,
+        }
+    end
+    local s = size or hitboxSize
+    hrp.Size = Vector3.new(s, s, s)
     hrp.Transparency = 1
     hrp.Color = Color3.fromRGB(0, 0, 0)
     hrp.Material = Enum.Material.Neon
     hrp.CanCollide = false
 end
 
-local function revertHitbox(plr)
-    if not hitboxData[plr] then return end
-    local char = plr.Character
-    if char then
-        local hrp = char:FindFirstChild("HumanoidRootPart")
-        if hrp then
-            hrp.Size = hitboxData[plr].Size
-            hrp.Transparency = hitboxData[plr].Transparency
-            hrp.Color = hitboxData[plr].Color
-            hrp.Material = hitboxData[plr].Material
-            hrp.CanCollide = hitboxData[plr].CanCollide
-        end
+function HB.revert(hrp)
+    local d = HB.data[hrp]
+    HB.data[hrp] = nil
+    if not d then return end
+    if hrp and hrp.Parent then
+        pcall(function()
+            hrp.Size = d.Size
+            hrp.Transparency = d.Transparency
+            hrp.Color = d.Color
+            hrp.Material = d.Material
+            hrp.CanCollide = d.CanCollide
+        end)
     end
-    hitboxData[plr] = nil
 end
 
-local function setHitboxEnabled(state)
+function HB.clean()
+    local list = {}
+    for hrp in pairs(HB.data) do
+        if not hrp.Parent then table.insert(list, hrp) end
+    end
+    for _, hrp in ipairs(list) do HB.data[hrp] = nil end
+end
+
+function HB.reapply(plr)
+    local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+    local myHrp = HB.myHrp()
+    local d = (hrp and myHrp) and (hrp.Position - myHrp.Position).Magnitude or nil
+    HB.apply(plr, HB.safeSize(d))
+end
+
+local function setHitboxEnabled(state, size)
     hitboxEnabled = state
     if state then
-        for _, plr in ipairs(Players:GetPlayers()) do applyHitbox(plr) end
+        local myHrp = HB.myHrp()
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= Player then
+                local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+                local d = (hrp and myHrp) and (hrp.Position - myHrp.Position).Magnitude or nil
+                local safe = HB.safeSize(d)
+                HB.apply(plr, (size and math.min(size, safe)) or safe)
+            end
+        end
     else
-        for plr, _ in pairs(hitboxData) do revertHitbox(plr) end
+        local list = {}
+        for hrp in pairs(HB.data) do table.insert(list, hrp) end
+        for _, hrp in ipairs(list) do HB.revert(hrp) end
+        HB.clean()
     end
 end
 
 Players.PlayerAdded:Connect(function(plr)
     plr.CharacterAdded:Connect(function()
         task.wait(0.5)
-        if hitboxEnabled then applyHitbox(plr) end
+        if hitboxEnabled then HB.reapply(plr) end
     end)
 end)
-Players.PlayerRemoving:Connect(function(plr) hitboxData[plr] = nil end)
+Players.PlayerRemoving:Connect(function(plr)
+    local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+    if hrp then HB.revert(hrp) end
+end)
 
-local function getAimOffset(char)
-    if not char then return -3 end
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    if not hum then return -3 end
-    local state = hum:GetState()
-    if state == Enum.HumanoidStateType.Physics or state == Enum.HumanoidStateType.Ragdoll or state == Enum.HumanoidStateType.FallingDown then
-        return 0
-    end
-    local hrp = char:FindFirstChild("HumanoidRootPart")
-    local head = char:FindFirstChild("Head")
-    if hrp and head then
-        if math.abs(hrp.Position.Y - head.Position.Y) < 2 then
-            return 0
-        end
-    end
-    return -3
+-- ============ AIM POINT ============
+local function getAimPoint(targetChar)
+    if not targetChar then return nil end
+    local head = targetChar:FindFirstChild("Head")
+    if head and head.Parent then return head.Position end
+    local ut = targetChar:FindFirstChild("UpperTorso") or targetChar:FindFirstChild("Torso")
+    if ut and ut.Parent then return ut.Position end
+    local hrp = targetChar:FindFirstChild("HumanoidRootPart")
+    if hrp then return hrp.Position end
+    return nil
 end
 
+-- ===== SNOW AIM =====
+local SnowCfg = {
+    OriginMode = "muzzle",
+    MuzzlePush = 0.8,
+    MinShootDist = 1.5,
+}
+local SA = {}
+SA.HINTS = {"muzzle", "barrel", "nozzle", "firepoint", "tip", "output", "spawn"}
+
+function SA.partContains(part, pos)
+    local lp = part.CFrame:PointToObjectSpace(pos)
+    local h = part.Size * 0.5
+    return math.abs(lp.X) <= h.X and math.abs(lp.Y) <= h.Y and math.abs(lp.Z) <= h.Z
+end
+
+function SA.insideOwnChar(char, pos)
+    for _, v in ipairs(char:GetChildren()) do
+        if v:IsA("BasePart") and SA.partContains(v, pos) then return true end
+    end
+    return false
+end
+
+function SA.findMuzzle(tool)
+    local best, bestDot
+    local look = Vector3.new(0, 0, -1)
+    local head = Player.Character and Player.Character:FindFirstChild("Head")
+    if head then look = head.CFrame.LookVector end
+    for _, d in ipairs(tool:GetDescendants()) do
+        if d:IsA("BasePart") then
+            local n = string.lower(d.Name)
+            for _, k in ipairs(SA.HINTS) do
+                if string.find(n, k, 1, true) then return d end
+            end
+            local dot = d.Position:Dot(look)
+            if not bestDot or dot > bestDot then best, bestDot = d, dot end
+        end
+    end
+    return best
+end
+
+function SA.origin(char, tool, dirHint)
+    local head = char:FindFirstChild("Head")
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    local look = (head and head.CFrame.LookVector) or (hrp and hrp.CFrame.LookVector) or Vector3.new(0, 0, -1)
+    local pos
+    if SnowCfg.OriginMode == "camera" then
+        local cam = workspace.CurrentCamera
+        if cam then pos = cam.CFrame.Position end
+    elseif SnowCfg.OriginMode == "muzzle" and tool then
+        local mp = SA.findMuzzle(tool)
+        if mp then pos = mp.Position + look * SnowCfg.MuzzlePush end
+    end
+    if not pos and head then pos = head.Position + look * 2 end
+    if not pos and hrp then pos = hrp.Position end
+    if not pos then return nil end
+    local dir = (dirHint and dirHint.Magnitude > 0.01) and dirHint.Unit or look
+    for _ = 1, 10 do
+        if not SA.insideOwnChar(char, pos) then break end
+        pos = pos + dir * 0.8
+    end
+    return pos
+end
+
+-- ✅ Fix qua đầu khi gần: aim head trực tiếp, không bù gì
+-- Khi xa: bù đạn rơi theo parabolic thật (g = 196.2, speed ~ 220)
+function SA.aim(targetChar)
+    local aimPoint = getAimPoint(targetChar)
+    if not aimPoint then return nil end
+    local myHrp = HB.myHrp()
+    if not myHrp then return aimPoint, 0 end
+    local dist = (aimPoint - myHrp.Position).Magnitude
+    -- Chỉ bù khi xa > 40 studs (gần thì aim thẳng head -> trúng 100%)
+    if dist > 40 then
+        -- Bù đạn rơi parabolic: t = dist/speed, drop = 0.5*g*t^2
+        -- Snowball speed ~ 220, gravity 196.2
+        local speed = 220
+        local g = 196.2
+        local t = dist / speed
+        local drop = 0.5 * g * t * t
+        -- Bù bằng cách kéo aim LÊN drop (vì đạn rơi xuống)
+        -- Nhưng giới hạn để không bắn quá cao khi dist vừa
+        local maxComp = math.min(drop, dist * 0.15)
+        aimPoint = aimPoint + Vector3.new(0, maxComp, 0)
+    end
+    return aimPoint, dist
+end
+
+function SA.equip(tool, char, waitTime)
+    if not tool then return end
+    if tool.Parent ~= char then
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if hum then pcall(function() hum:UnequipTools() end) end
+        task.wait()
+        tool.Parent = char
+    end
+    -- ✅ Chờ waitTime sau khi cầm tool
+    if waitTime and waitTime > 0 then
+        task.wait(waitTime)
+    else
+        RunService.Heartbeat:Wait()
+    end
+end
+
+function SA.shoot(char, tool, aim, sideSign)
+    if not snowRemote or not aim then return end
+    local myHrp = char:FindFirstChild("HumanoidRootPart")
+    if not myHrp then return end
+    local d0 = aim - myHrp.Position
+    if d0.Magnitude < 0.01 then return end
+    d0 = d0.Unit
+    local origin = SA.origin(char, tool, d0)
+    if not origin then return end
+    if sideSign and sideSign ~= 0 then
+        local right = d0:Cross(Vector3.new(0, 1, 0))
+        if right.Magnitude < 0.01 then right = Vector3.new(1, 0, 0) end
+        origin = origin + right.Unit * (1.0 * sideSign) + d0 * 3.0
+    end
+    local delta = aim - origin
+    if delta.Magnitude < SnowCfg.MinShootDist then return end
+    local dir = delta.Unit
+    for _ = 1, 10 do
+        if not SA.insideOwnChar(char, origin) then break end
+        origin = origin + dir * 0.8
+    end
+    pcall(function() snowRemote:FireServer(origin, dir, aim) end)
+end
+
+-- ✅ fireSnowOnce: tool 1 chờ 0.02s, tool 2 chờ 0.08s
 local function fireSnowOnce()
     if not SelectedTarget or not snowRemote then return end
     local char = Player.Character
@@ -1056,52 +1266,47 @@ local function fireSnowOnce()
     if not targetChar then return end
     local targetHum = targetChar:FindFirstChildOfClass("Humanoid")
     if not targetHum or targetHum.Health <= 0 then return end
-    local hrp = targetChar:FindFirstChild("HumanoidRootPart")
-    if not hrp then return end
+    if not targetChar:FindFirstChild("HumanoidRootPart") then return end
+
     local tools = getToolsByList(VALID_SNOW)
     if #tools == 0 then return end
-    local offset = getAimOffset(targetChar)
     local oldTool = char:FindFirstChildOfClass("Tool")
-    local s1 = tools[1]
-    local s2 = tools[2]
 
-    setHitboxEnabled(true)
+    -- Bật hitbox
+    local aim1, dist = SA.aim(targetChar)
+    if not aim1 then return end
+    setHitboxEnabled(true, HB.safeSize(dist))
     task.wait(0.05)
 
-    s1.Parent = char
-    RunService.Heartbeat:Wait()
-    RunService.Heartbeat:Wait()
-    local head = char:FindFirstChild("Head")
-    if head then
-        local o = head.Position
-        local t = hrp.Position + Vector3.new(0, offset, 0)
-        local d = (t - o).Unit
-        pcall(function() snowRemote:FireServer(o, d, t) end)
-    end
-    if s2 then
-        task.wait(0.09)
-        s2.Parent = char
-        RunService.Heartbeat:Wait()
-        RunService.Heartbeat:Wait()
-        local h2 = char:FindFirstChild("Head")
-        if h2 then
-            local o2 = h2.Position
-            local t2 = hrp.Position + Vector3.new(0, offset, 0)
-            local d2 = (t2 - o2).Unit
-            pcall(function() snowRemote:FireServer(o2, d2, t2) end)
+    -- ✅ TOOL 1: chờ 0.02s rồi bắn
+    SA.equip(tools[1], char, 0.02)
+    SA.shoot(char, tools[1], aim1, 0)
+
+    -- ✅ TOOL 2: nếu có, chờ 0.08s rồi bắn
+    if tools[2] then
+        local alive = SelectedTarget and SelectedTarget.Character == targetChar and targetHum.Parent and targetHum.Health > 0
+        if alive then
+            local ut = targetChar:FindFirstChild("UpperTorso") or targetChar:FindFirstChild("Torso")
+            local aim2 = (ut and ut.Position) or aim1
+            SA.equip(tools[2], char, 0.08)
+            SA.shoot(char, tools[2], aim2, 1)
         end
     end
+
     task.wait(0.1)
     local hum = char:FindFirstChildOfClass("Humanoid")
-    if hum then hum:UnequipTools() end
-    if oldTool then
+    if hum then pcall(function() hum:UnequipTools() end) end
+    if oldTool and oldTool.Parent then
         task.wait()
         oldTool.Parent = char
     end
+    task.wait(0.05)
     setHitboxEnabled(false)
+    HB.clean()
     giveBoard()
 end
 
+-- ✅ fireRpgOnce: chờ 0.02s sau khi cầm tool
 local function fireRpgOnce()
     if not SelectedTarget or not rpgRemote then return end
     local char = Player.Character
@@ -1115,12 +1320,11 @@ local function fireRpgOnce()
     local tools = getToolsByList(VALID_RPG)
     local rpg = tools[1]
     if not rpg then return end
-    local offset = getAimOffset(targetChar)
     local oldTool = char:FindFirstChildOfClass("Tool")
     rpg.Parent = char
-    task.wait(0.2)
-    local targetPos = hrp.Position + Vector3.new(0, offset, 0)
-    pcall(function() rpgRemote:FireServer(targetPos) end)
+    task.wait(0.02)
+    local aimPoint = getAimPoint(targetChar) or hrp.Position
+    pcall(function() rpgRemote:FireServer(aimPoint) end)
     pcall(function() if rpgReloadRemote then rpgReloadRemote:FireServer() end end)
     task.wait(0.8)
     local hum = char:FindFirstChildOfClass("Humanoid")
@@ -1228,6 +1432,7 @@ local function createAimGui(id, title, fireFunc, defaultPos)
         end
     end)
     UserInputService.InputChanged:Connect(function(input)
+        if not gui.Parent then return end
         if input ~= dragInput then return end
         if not dragging then return end
         local delta = input.Position - dragStart
@@ -1237,6 +1442,7 @@ local function createAimGui(id, title, fireFunc, defaultPos)
         end
     end)
     UserInputService.InputEnded:Connect(function(input)
+        if not gui.Parent then return end
         if input ~= dragInput then return end
         local wasClick = not didMove
         dragging = false
@@ -1381,7 +1587,7 @@ end)
 local HintLbl = Instance.new("TextLabel")
 HintLbl.Size = UDim2.new(1, 0, 0, 36)
 HintLbl.BackgroundTransparency = 1
-HintLbl.Text = "💡 Chọn target sẽ hiện hitbox viền mỏng + tên 🎯 xanh trên đầu target. Auto offset: đứng/chạy/nhảy → HRP -3, ragdoll → HRP +0. Snow delay 0.09s giữa 2 viên."
+HintLbl.Text = "💡 SNOW: tool 1 chờ 0.02s, tool 2 chờ 0.08s. Aim thẳng Head khi gần (<40 studs), tự bù đạn rơi khi xa."
 HintLbl.TextColor3 = tAim.subText
 HintLbl.Font = Enum.Font.Gotham
 HintLbl.TextSize = 9
@@ -1390,7 +1596,7 @@ HintLbl.TextXAlignment = Enum.TextXAlignment.Left
 HintLbl.TextYAlignment = Enum.TextYAlignment.Top
 HintLbl.ZIndex = 5
 HintLbl.Parent = AimPage
-setLO(HintLbl, 8)
+setLO(HintLbl, 20)
 
 local EspPage = CreatePage("Esp")
 local tEsp = Themes[currentTheme]
@@ -1708,10 +1914,23 @@ local expandConn = nil
 local auraDistance = 10
 
 local function isMine(obj)
+    local myChar = Player.Character
+    if not myChar then return false end
     local weld = obj:FindFirstChildWhichIsA("WeldConstraint")
-    if not weld or not weld.Part0 then return false end
-    local model = weld.Part0:FindFirstAncestorWhichIsA("Model")
-    return model == Player.Character
+        or obj:FindFirstChildWhichIsA("Weld")
+        or obj:FindFirstChildWhichIsA("Motor6D")
+    if weld and weld.Part0 then
+        local model = weld.Part0:FindFirstAncestorWhichIsA("Model")
+        if model == myChar then return true end
+    end
+    for _, d in ipairs(obj:GetDescendants()) do
+        if d:IsA("WeldConstraint") or d:IsA("Weld") or d:IsA("Motor6D") then
+            local p0 = d.Part0
+            if p0 and p0:IsDescendantOf(myChar) then return true end
+            if d.Part1 and d.Part1:IsDescendantOf(myChar) then return true end
+        end
+    end
+    return false
 end
 
 local function handleExpandHitbox(obj)
@@ -1745,6 +1964,13 @@ ExpandHitboxBtn.MouseButton1Click:Connect(function()
             expandConn = debris.ChildAdded:Connect(function(child)
                 task.wait()
                 handleExpandHitbox(child)
+            end)
+        else
+            expandConn = workspace.DescendantAdded:Connect(function(child)
+                if child.Name == "Hitbox" then
+                    task.wait()
+                    handleExpandHitbox(child)
+                end
             end)
         end
     else
@@ -1999,6 +2225,20 @@ function ApplyTheme(themeKey)
         end
     end
     CircleGlow.BackgroundColor3 = t.glow
+    if HotkeyHint then HotkeyHint.TextColor3 = t.subText end
+    if TargetSelectBtn then TargetSelectBtn.BackgroundColor3 = t.elementBackground end
+    if TargetListFrame then TargetListFrame.BackgroundColor3 = t.background end
+    if TargetScroll then TargetScroll.ScrollBarImageColor3 = t.accent end
+    if AntiStompRow then AntiStompRow.BackgroundColor3 = t.elementBackground end
+    if AntiStompStatus then AntiStompStatus.TextColor3 = t.subText end
+    if ExpandHitboxRow then ExpandHitboxRow.BackgroundColor3 = t.elementBackground end
+    if ExpandHitboxLbl then ExpandHitboxLbl.TextColor3 = t.text end
+    if ExpandHitboxStatus then ExpandHitboxStatus.TextColor3 = t.subText end
+    if MovementDesc then MovementDesc.TextColor3 = t.subText end
+    if FightHint then FightHint.TextColor3 = t.subText end
+    if HintLbl then HintLbl.TextColor3 = t.subText end
+    for _, p in pairs(Pages) do p.ScrollBarImageColor3 = t.accent end
+
     CircleBtn.BackgroundColor3 = t.topbar
     CircleBtn.TextColor3 = t.accent
     CircleBtnGrad.Color = seq({0, t.topbarAccent}, {1, t.topbar})
@@ -2165,67 +2405,27 @@ end
 CircleBtn.MouseButton1Click:Connect(function() if not mainOpen then ShowMain() end end)
 MinimizeBtn.MouseButton1Click:Connect(HideMain)
 
-CloseBtn.MouseButton1Click:Connect(function()
-    mainOpen = false
-    antiTeleportActive = false
-    for _, ref in pairs(aimGuiRefs) do if ref and ref.gui and ref.gui.Parent then ref.gui:Destroy() end end
-    clearTargetVisuals()
-    antiStompEnabled = false
-    if expandConn then expandConn:Disconnect(); expandConn = nil end
-    tween(mainScale, 0.35, {Scale = 0})
-    tween(shadowScale, 0.35, {Scale = 0})
-    tween(glowScale, 0.35, {Scale = 0})
-    tween(CircleBtn, 0.3, {Size = UDim2.new(0, 0, 0, 0)})
-    tween(CircleGlow, 0.3, {Size = UDim2.new(0, 0, 0, 0), BackgroundTransparency = 1})
-    task.wait(0.4)
-    MainGui:Destroy(); CircleGui:Destroy()
-    local bl = Lighting:FindFirstChild("TeungHeuiBlur")
-    if bl then bl:Destroy() end
-end)
-
-local function PlayIntro()
-    MainFrame.Position = StartPos
-    Shadow.Position = StartPos + UDim2.new(0, 8, 0, 12)
-    Glow.Position = StartPos - UDim2.new(0, 15, 0, 15)
-    mainScale.Scale = 0; shadowScale.Scale = 0; glowScale.Scale = 0
-    MainFrame.BackgroundTransparency = 1
-    Shadow.BackgroundTransparency = 1
-    Glow.BackgroundTransparency = 1
-    local origTrans = {}
-    for _, obj in ipairs(MainFrame:GetDescendants()) do
-        if obj:IsA("GuiObject") and obj.BackgroundTransparency < 1 then origTrans[obj] = obj.BackgroundTransparency; obj.BackgroundTransparency = 1 end
-        if obj:IsA("TextLabel") or obj:IsA("TextButton") then obj.TextTransparency = 1 end
-        if obj:IsA("UIStroke") then origTrans[obj] = obj.Transparency; obj.Transparency = 1 end
-    end
-    tween(mainScale, 0.6, {Scale = 1}, Enum.EasingStyle.Quart)
-    tween(shadowScale, 0.6, {Scale = 1}, Enum.EasingStyle.Quart)
-    tween(glowScale, 0.6, {Scale = 1}, Enum.EasingStyle.Quart)
-    tween(MainFrame, 0.55, {BackgroundTransparency = Themes[currentTheme].backgroundTransparency})
-    tween(Shadow, 0.55, {BackgroundTransparency = 0.3})
-    tween(Glow, 0.55, {BackgroundTransparency = 0.88})
-    task.wait(0.2)
-    for obj, trans in pairs(origTrans) do
-        if obj.Parent then
-            tween(obj, 0.6, {Transparency = trans})
-            if obj:IsA("GuiObject") then tween(obj, 0.6, {BackgroundTransparency = trans}) end
-        end
-    end
-    for _, obj in ipairs(MainFrame:GetDescendants()) do
-        if obj:IsA("TextLabel") or obj:IsA("TextButton") then tween(obj, 0.6, {TextTransparency = 0}) end
-    end
-end
-
-local strokePhase = 0
-RunService.RenderStepped:Connect(function(dt)
-    strokePhase = strokePhase + dt * 0.5
-    if MainFrame.Visible and MainStroke and mainScale.Scale > 0.1 then
-        local hue = (math.sin(strokePhase) * 0.05) + 0.13
-        MainStroke.Color = Color3.fromHSV(hue, 0.55, 0.95)
+local HotkeyToggle = Enum.KeyCode.RightShift
+local HotkeyKill = Enum.KeyCode.Delete
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    if input.KeyCode == HotkeyToggle then
+        if mainOpen then HideMain() else ShowMain() end
+    elseif input.KeyCode == HotkeyKill then
+        mainOpen = false
+        antiTeleportActive = false
+        antiStompEnabled = false
+        if expandConn then expandConn:Disconnect(); expandConn = nil end
+        for _, ref in pairs(aimGuiRefs) do if ref and ref.gui and ref.gui.Parent then ref.gui:Destroy() end end
+        pcall(clearTargetVisuals)
+        pcall(clearCashEsp)
+        pcall(setHitboxEnabled, false)
+        if antiStompPart and antiStompPart.Parent then antiStompPart:Destroy() end
+        for _, plr in ipairs(Players:GetPlayers()) do pcall(clearEspContainer, plr) end
+        MainGui:Destroy(); CircleGui:Destroy()
+        local bl = Lighting:FindFirstChild("TeungHeuiBlur")
+        if bl then bl:Destroy() end
     end
 end)
-task.spawn(function() pcall(function() local info = MarketplaceService:GetProductInfo(game.PlaceId) if info and info.Name then GameNameLabel.Text = "🎮  " .. info.Name end end) end)
-task.spawn(function() while MainGui.Parent do task.wait(1) if TimeLabel then TimeLabel.Text = os.date("%H:%M:%S") end end end)
 
 SetActivePage("Home")
-ApplyTheme(currentTheme)
-PlayIntro()
