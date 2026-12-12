@@ -846,19 +846,8 @@ local function updateTargetVisuals()
     clearTargetVisuals()
     if not SelectedTarget or not SelectedTarget.Character then return end
     local char = SelectedTarget.Character
-    local hrp = char:FindFirstChild("HumanoidRootPart")
     local head = char:FindFirstChild("Head")
-    if not hrp or not head then return end
-
-    local sb = Instance.new("SelectionBox")
-    sb.Name = "TH_TargetHitbox"
-    sb.Adornee = char
-    sb.Color3 = Color3.fromRGB(120, 255, 140)
-    sb.LineThickness = 0.02
-    sb.SurfaceTransparency = 1
-    sb.Transparency = 0
-    sb.Parent = char
-    TargetHitbox = sb
+    if not head then return end
 
     local bb = Instance.new("BillboardGui")
     bb.Name = "TH_TargetNameBB"
