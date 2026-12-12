@@ -8,7 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
-local Version = "v.6.8.0"
+local Version = "v.6.9.1"
 
 local hookedRemotes = {}
 local function hookRemote(remote)
@@ -761,7 +761,7 @@ AntiStompBtn.MouseButton1Click:Connect(function()
                     if not (antiStompPart and antiStompPart.Parent) then
                         local part = Instance.new("Part")
                         part.Name = "TH_AntiStomp"
-                        part.Size = Vector3.new(999, 8, 999)
+                        part.Size = Vector3.new(999, 4, 999)
                         part.Anchored = true
                         part.CanCollide = true
                         part.CanQuery = false
@@ -771,7 +771,7 @@ AntiStompBtn.MouseButton1Click:Connect(function()
                         part.Parent = workspace
                         antiStompPart = part
                     end
-                    antiStompPart.CFrame = CFrame.new(head.Position + Vector3.new(0, 6, 0))
+                    antiStompPart.CFrame = CFrame.new(head.Position + Vector3.new(0, 2.5, 0))
                 elseif antiStompPart and antiStompPart.Parent then
                     antiStompPart:Destroy()
                     antiStompPart = nil
@@ -792,7 +792,7 @@ end)
 local FightHint = Instance.new("TextLabel")
 FightHint.Size = UDim2.new(1, 0, 0, 40)
 FightHint.BackgroundTransparency = 1
-FightHint.Text = "💡 Anti Stomp: tạo part 999x8x999 trên đầu khi máu < 30% để chặn đối thủ stomp."
+FightHint.Text = "💡 Anti Stomp: tạo part 999x4x999 trên đầu khi máu < 30% để chặn đối thủ stomp."
 FightHint.TextColor3 = tFight.subText
 FightHint.Font = Enum.Font.Gotham
 FightHint.TextSize = 9
@@ -1017,7 +1017,6 @@ local function giveBoard()
     end)
 end
 
--- ===== HITBOX =====
 local hitboxEnabled = false
 local hitboxSize = 20
 local HB = {}
@@ -1118,19 +1117,40 @@ Players.PlayerRemoving:Connect(function(plr)
     if hrp then HB.revert(hrp) end
 end)
 
--- ============ AIM POINT ============
+local lastVelocity = Vector3.zero
+
+local function getSmartPrediction(origin, hrp)
+    local velocity = hrp.AssemblyLinearVelocity
+    local smoothVelocity = (velocity + lastVelocity) / 2
+    lastVelocity = velocity
+    local distance = (hrp.Position - origin).Magnitude
+    local predictTime = math.clamp(distance / 110, 0.07, 0.32)
+    local verticalOffset = 0
+    if velocity.Y > 2 then
+        verticalOffset = velocity.Y * 0.12
+    end
+    return hrp.Position + Vector3.new(
+        smoothVelocity.X * predictTime,
+        verticalOffset + 1.5,
+        smoothVelocity.Z * predictTime
+    )
+end
+
 local function getAimPoint(targetChar)
     if not targetChar then return nil end
-    local head = targetChar:FindFirstChild("Head")
-    if head and head.Parent then return head.Position end
-    local ut = targetChar:FindFirstChild("UpperTorso") or targetChar:FindFirstChild("Torso")
-    if ut and ut.Parent then return ut.Position end
+    local lt = targetChar:FindFirstChild("LowerTorso")
+    if lt and lt.Parent then return lt.Position end
+    local rf = targetChar:FindFirstChild("RightFoot") or targetChar:FindFirstChild("LeftFoot")
+    if rf and rf.Parent then return rf.Position end
+    local rt = targetChar:FindFirstChild("RightUpperLeg") or targetChar:FindFirstChild("LeftUpperLeg")
+    if rt and rt.Parent then return rt.Position end
     local hrp = targetChar:FindFirstChild("HumanoidRootPart")
     if hrp then return hrp.Position end
+    local head = targetChar:FindFirstChild("Head")
+    if head and head.Parent then return head.Position end
     return nil
 end
 
--- ===== SNOW AIM =====
 local SnowCfg = {
     OriginMode = "muzzle",
     MuzzlePush = 0.8,
@@ -1185,6 +1205,9 @@ function SA.origin(char, tool, dirHint)
     if not pos and head then pos = head.Position + look * 2 end
     if not pos and hrp then pos = hrp.Position end
     if not pos then return nil end
+
+    pos = pos - Vector3.new(0, 2, 0)
+
     local dir = (dirHint and dirHint.Magnitude > 0.01) and dirHint.Unit or look
     for _ = 1, 10 do
         if not SA.insideOwnChar(char, pos) then break end
@@ -1193,27 +1216,16 @@ function SA.origin(char, tool, dirHint)
     return pos
 end
 
--- ✅ Fix qua đầu khi gần: aim head trực tiếp, không bù gì
--- Khi xa: bù đạn rơi theo parabolic thật (g = 196.2, speed ~ 220)
-function SA.aim(targetChar)
-    local aimPoint = getAimPoint(targetChar)
-    if not aimPoint then return nil end
+function SA.aim(targetChar, origin)
+    if not targetChar then return nil end
+    local hrp = targetChar:FindFirstChild("HumanoidRootPart")
+    if not hrp then return nil end
+
     local myHrp = HB.myHrp()
-    if not myHrp then return aimPoint, 0 end
-    local dist = (aimPoint - myHrp.Position).Magnitude
-    -- Chỉ bù khi xa > 40 studs (gần thì aim thẳng head -> trúng 100%)
-    if dist > 40 then
-        -- Bù đạn rơi parabolic: t = dist/speed, drop = 0.5*g*t^2
-        -- Snowball speed ~ 220, gravity 196.2
-        local speed = 220
-        local g = 196.2
-        local t = dist / speed
-        local drop = 0.5 * g * t * t
-        -- Bù bằng cách kéo aim LÊN drop (vì đạn rơi xuống)
-        -- Nhưng giới hạn để không bắn quá cao khi dist vừa
-        local maxComp = math.min(drop, dist * 0.15)
-        aimPoint = aimPoint + Vector3.new(0, maxComp, 0)
-    end
+    local baseOrigin = origin or (myHrp and myHrp.Position) or Vector3.zero
+
+    local aimPoint = getSmartPrediction(baseOrigin, hrp)
+    local dist = myHrp and (aimPoint - myHrp.Position).Magnitude or 0
     return aimPoint, dist
 end
 
@@ -1225,11 +1237,16 @@ function SA.equip(tool, char, waitTime)
         task.wait()
         tool.Parent = char
     end
-    -- ✅ Chờ waitTime sau khi cầm tool
+    local equipped = false
+    local conn
+    conn = tool.Equipped:Connect(function() equipped = true end)
+    local startT = tick()
+    while not equipped and tick() - startT < 0.2 do
+        RunService.Heartbeat:Wait()
+    end
+    if conn then conn:Disconnect() end
     if waitTime and waitTime > 0 then
         task.wait(waitTime)
-    else
-        RunService.Heartbeat:Wait()
     end
 end
 
@@ -1245,11 +1262,14 @@ function SA.shoot(char, tool, aim, sideSign)
     if sideSign and sideSign ~= 0 then
         local right = d0:Cross(Vector3.new(0, 1, 0))
         if right.Magnitude < 0.01 then right = Vector3.new(1, 0, 0) end
-        origin = origin + right.Unit * (1.0 * sideSign) + d0 * 3.0
+        origin = origin + right.Unit * (2.0 * sideSign)
     end
     local delta = aim - origin
     if delta.Magnitude < SnowCfg.MinShootDist then return end
     local dir = delta.Unit
+    if dir.Y < -0.7 then
+        dir = Vector3.new(dir.X, -0.3, dir.Z).Unit
+    end
     for _ = 1, 10 do
         if not SA.insideOwnChar(char, origin) then break end
         origin = origin + dir * 0.8
@@ -1257,7 +1277,6 @@ function SA.shoot(char, tool, aim, sideSign)
     pcall(function() snowRemote:FireServer(origin, dir, aim) end)
 end
 
--- ✅ fireSnowOnce: tool 1 chờ 0.02s, tool 2 chờ 0.08s
 local function fireSnowOnce()
     if not SelectedTarget or not snowRemote then return end
     local char = Player.Character
@@ -1272,24 +1291,20 @@ local function fireSnowOnce()
     if #tools == 0 then return end
     local oldTool = char:FindFirstChildOfClass("Tool")
 
-    -- Bật hitbox
-    local aim1, dist = SA.aim(targetChar)
+    local originNow = char:FindFirstChild("Head") and char.Head.Position or (char.HumanoidRootPart and char.HumanoidRootPart.Position) or Vector3.zero
+    local aim1, dist = SA.aim(targetChar, originNow)
     if not aim1 then return end
     setHitboxEnabled(true, HB.safeSize(dist))
     task.wait(0.05)
 
-    -- ✅ TOOL 1: chờ 0.02s rồi bắn
     SA.equip(tools[1], char, 0.02)
     SA.shoot(char, tools[1], aim1, 0)
 
-    -- ✅ TOOL 2: nếu có, chờ 0.08s rồi bắn
     if tools[2] then
         local alive = SelectedTarget and SelectedTarget.Character == targetChar and targetHum.Parent and targetHum.Health > 0
         if alive then
-            local ut = targetChar:FindFirstChild("UpperTorso") or targetChar:FindFirstChild("Torso")
-            local aim2 = (ut and ut.Position) or aim1
             SA.equip(tools[2], char, 0.08)
-            SA.shoot(char, tools[2], aim2, 1)
+            SA.shoot(char, tools[2], aim1, 1)
         end
     end
 
@@ -1306,7 +1321,6 @@ local function fireSnowOnce()
     giveBoard()
 end
 
--- ✅ fireRpgOnce: chờ 0.02s sau khi cầm tool
 local function fireRpgOnce()
     if not SelectedTarget or not rpgRemote then return end
     local char = Player.Character
@@ -1323,7 +1337,8 @@ local function fireRpgOnce()
     local oldTool = char:FindFirstChildOfClass("Tool")
     rpg.Parent = char
     task.wait(0.02)
-    local aimPoint = getAimPoint(targetChar) or hrp.Position
+    local originNow = char:FindFirstChild("Head") and char.Head.Position or hrp.Position
+    local aimPoint = getSmartPrediction(originNow, hrp)
     pcall(function() rpgRemote:FireServer(aimPoint) end)
     pcall(function() if rpgReloadRemote then rpgReloadRemote:FireServer() end end)
     task.wait(0.8)
@@ -1587,7 +1602,7 @@ end)
 local HintLbl = Instance.new("TextLabel")
 HintLbl.Size = UDim2.new(1, 0, 0, 36)
 HintLbl.BackgroundTransparency = 1
-HintLbl.Text = "💡 SNOW: tool 1 chờ 0.02s, tool 2 chờ 0.08s. Aim thẳng Head khi gần (<40 studs), tự bù đạn rơi khi xa."
+HintLbl.Text = "💡 SNOW: tool 1 chờ 0.02s, tool 2 chờ 0.08s. Smart prediction dự đoán vị trí + aim chest, không qua đầu."
 HintLbl.TextColor3 = tAim.subText
 HintLbl.Font = Enum.Font.Gotham
 HintLbl.TextSize = 9
