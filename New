@@ -968,6 +968,7 @@ local function safeEquip(tool)
     task.wait()
     tool.Parent = char
 end
+
 local function giveBoard()
     if not getBoardRemote then return end
     pcall(function()
@@ -981,6 +982,64 @@ local function giveBoard()
         if board then getBoardRemote:FireServer(true, board) end
     end)
 end
+
+local hitboxEnabled = false
+local hitboxSize = 20
+local hitboxData = {}
+
+local function applyHitbox(plr)
+    if plr == Player then return end
+    local char = plr.Character
+    if not char then return end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+    if hitboxData[plr] then return end
+    hitboxData[plr] = {
+        Size = hrp.Size,
+        Transparency = hrp.Transparency,
+        Color = hrp.Color,
+        Material = hrp.Material,
+        CanCollide = hrp.CanCollide,
+    }
+    hrp.Size = Vector3.new(hitboxSize, hitboxSize, hitboxSize)
+    hrp.Transparency = 1
+    hrp.Color = Color3.fromRGB(0, 0, 0)
+    hrp.Material = Enum.Material.Neon
+    hrp.CanCollide = false
+end
+
+local function revertHitbox(plr)
+    if not hitboxData[plr] then return end
+    local char = plr.Character
+    if char then
+        local hrp = char:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            hrp.Size = hitboxData[plr].Size
+            hrp.Transparency = hitboxData[plr].Transparency
+            hrp.Color = hitboxData[plr].Color
+            hrp.Material = hitboxData[plr].Material
+            hrp.CanCollide = hitboxData[plr].CanCollide
+        end
+    end
+    hitboxData[plr] = nil
+end
+
+local function setHitboxEnabled(state)
+    hitboxEnabled = state
+    if state then
+        for _, plr in ipairs(Players:GetPlayers()) do applyHitbox(plr) end
+    else
+        for plr, _ in pairs(hitboxData) do revertHitbox(plr) end
+    end
+end
+
+Players.PlayerAdded:Connect(function(plr)
+    plr.CharacterAdded:Connect(function()
+        task.wait(0.5)
+        if hitboxEnabled then applyHitbox(plr) end
+    end)
+end)
+Players.PlayerRemoving:Connect(function(plr) hitboxData[plr] = nil end)
 
 local function getAimOffset(char)
     if not char then return -3 end
@@ -1017,6 +1076,9 @@ local function fireSnowOnce()
     local s1 = tools[1]
     local s2 = tools[2]
 
+    setHitboxEnabled(true)
+    task.wait(0.05)
+
     s1.Parent = char
     RunService.Heartbeat:Wait()
     RunService.Heartbeat:Wait()
@@ -1047,6 +1109,7 @@ local function fireSnowOnce()
         task.wait()
         oldTool.Parent = char
     end
+    setHitboxEnabled(false)
     giveBoard()
 end
 
