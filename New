@@ -1129,9 +1129,16 @@ local function getSmartPrediction(origin, hrp)
     if velocity.Y > 2 then
         verticalOffset = velocity.Y * 0.12
     end
+    local yComp = 1.5
+    local NEAR_DIST = 60
+    local MIN_YCOMP = -1.5
+    if distance < NEAR_DIST then
+        local t = 1 - (distance / NEAR_DIST)
+        yComp = 1.5 + (MIN_YCOMP - 1.5) * t
+    end
     return hrp.Position + Vector3.new(
         smoothVelocity.X * predictTime,
-        verticalOffset + 1.5,
+        verticalOffset + yComp,
         smoothVelocity.Z * predictTime
     )
 end
@@ -1304,7 +1311,12 @@ local function fireSnowOnce()
         local alive = SelectedTarget and SelectedTarget.Character == targetChar and targetHum.Parent and targetHum.Health > 0
         if alive then
             SA.equip(tools[2], char, 0.08)
-            SA.shoot(char, tools[2], aim1, 1)
+            local origin2 = char:FindFirstChild("Head") and char.Head.Position or (char.HumanoidRootPart and char.HumanoidRootPart.Position) or Vector3.zero
+            local aim2, dist2 = SA.aim(targetChar, origin2)
+            if aim2 then
+                setHitboxEnabled(true, HB.safeSize(dist2))
+                SA.shoot(char, tools[2], aim2, 0)
+            end
         end
     end
 
