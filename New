@@ -2100,7 +2100,7 @@ CloseBtn.MouseButton1Click:Connect(function()
     mainOpen = false
     antiTeleportActive = false
     for _, ref in pairs(aimGuiRefs) do if ref and ref.gui and ref.gui.Parent then ref.gui:Destroy() end end
-    if AimHitbox.gui and AimHitbox.gui.Parent then AimHitbox.gui:Destroy() end
+    if AimHitbox.destroy then AimHitbox.destroy() end
     if antiStompConn then antiStompConn:Disconnect(); antiStompConn = nil end
     cleanupStomp()
     tween(mainScale, 0.35, {Scale = 0})
